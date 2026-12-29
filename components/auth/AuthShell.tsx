@@ -29,17 +29,21 @@ export function AuthShell({
             <h1 className="font-display text-headline-lg-mobile text-ink lg:text-headline-lg">
               {title}
             </h1>
-            <p className="font-sans text-body-md text-ink-variant">{subtitle}</p>
+            <p className="font-sans text-body-md text-ink-variant">
+              {subtitle}
+            </p>
           </div>
 
-          <div className="rounded-xl bg-surface p-5 shadow-soft lg:p-6">{children}</div>
+          <div className="rounded-xl bg-surface p-5 shadow-soft lg:p-6">
+            {children}
+          </div>
 
           {footer ? <div className="mt-5 text-center">{footer}</div> : null}
         </div>
       </main>
 
       <footer className="relative z-10 mx-auto w-full max-w-[1152px] px-page-margin pb-6 lg:px-8">
-        <p className="text-center font-sans text-label-sm font-medium text-ink-secondary">
+        <p className="text-center font-sans text-label-sm font-medium text-ink-variant">
           PARKY · Your little parking buddy
         </p>
       </footer>
@@ -65,16 +69,26 @@ export function FormNotice({
   return (
     <p
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-DEFAULT border px-3.5 py-2.5 font-sans text-body-md ${styles} rounded-[14px]`}
+      className={`rounded-[14px] border px-3.5 py-2.5 font-sans text-body-md ${styles}`}
     >
       {children}
     </p>
   );
 }
 
-export function SubmitButton({ pending, children }: { pending: boolean; children: React.ReactNode }) {
+export function SubmitButton({
+  pending,
+  children,
+}: {
+  pending: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <button type="submit" disabled={pending} className="btn-primary press h-[52px] w-full">
+    <button
+      type="submit"
+      disabled={pending}
+      className="btn-primary press h-[52px] w-full"
+    >
       {pending ? (
         <>
           <span

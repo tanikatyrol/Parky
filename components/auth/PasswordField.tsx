@@ -51,7 +51,12 @@ export function PasswordField({
           aria-pressed={visible}
           className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-canvas hover:text-ink"
         >
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className="h-5 w-5"
+          >
             {visible ? (
               <>
                 <path
@@ -75,14 +80,23 @@ export function PasswordField({
                   strokeWidth="1.7"
                   strokeLinejoin="round"
                 />
-                <circle cx="12" cy="12" r="2.6" stroke="currentColor" strokeWidth="1.7" />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="2.6"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                />
               </>
             )}
           </svg>
         </button>
       </div>
       {hint ? (
-        <p id={`${fieldId}-hint`} className="mt-1.5 font-sans text-label-sm font-medium text-ink-secondary">
+        <p
+          id={`${fieldId}-hint`}
+          className="mt-1.5 font-sans text-label-sm font-medium text-ink-variant"
+        >
           {hint}
         </p>
       ) : null}

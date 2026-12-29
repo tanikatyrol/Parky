@@ -5,7 +5,10 @@ import { setDefaultVehicle } from "@/lib/actions/vehicles";
 import { colourToHex, formatDay, vehicleTypeLabel } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
 
-export type VehicleStatus = { activePlace: string | null; lastParkedAt: string | null };
+export type VehicleStatus = {
+  activePlace: string | null;
+  lastParkedAt: string | null;
+};
 
 function vehicleName(vehicle: Vehicle) {
   return vehicle.nickname?.trim() || `${vehicle.make} ${vehicle.model}`;
@@ -15,7 +18,13 @@ function detailLine(vehicle: Vehicle) {
   return `${vehicle.make} ${vehicle.model} • ${vehicleTypeLabel(vehicle.vehicle_type)}`;
 }
 
-function Thumb({ vehicle, className }: { vehicle: Vehicle; className: string }) {
+function Thumb({
+  vehicle,
+  className,
+}: {
+  vehicle: Vehicle;
+  className: string;
+}) {
   if (vehicle.photo_url) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -37,7 +46,13 @@ function Thumb({ vehicle, className }: { vehicle: Vehicle; className: string }) 
   );
 }
 
-function ColourSwatch({ colour, size = "h-3 w-3" }: { colour: string; size?: string }) {
+function ColourSwatch({
+  colour,
+  size = "h-3 w-3",
+}: {
+  colour: string;
+  size?: string;
+}) {
   return (
     <span
       aria-hidden="true"
@@ -68,7 +83,9 @@ export function VehicleCard({
 
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex items-center justify-between gap-gutter-xs">
-              <h2 className="truncate font-sans text-title-md text-ink">{name}</h2>
+              <h2 className="truncate font-sans text-title-md text-ink">
+                {name}
+              </h2>
               {vehicle.is_default ? (
                 <span
                   role="status"
@@ -77,7 +94,10 @@ export function VehicleCard({
                   Default
                 </span>
               ) : (
-                <form action={setDefaultVehicle.bind(null, vehicle.id)} className="shrink-0">
+                <form
+                  action={setDefaultVehicle.bind(null, vehicle.id)}
+                  className="shrink-0"
+                >
                   <button
                     type="submit"
                     className="font-sans text-label-sm text-berry underline-offset-2 hover:underline"
@@ -88,10 +108,14 @@ export function VehicleCard({
               )}
             </div>
 
-            <p className="truncate font-sans text-body-md text-ink-variant">{detailLine(vehicle)}</p>
+            <p className="truncate font-sans text-body-md text-ink-variant">
+              {detailLine(vehicle)}
+            </p>
 
             <div className="flex items-center gap-gutter-sm">
-              <span className="font-mono text-mono-md tabular-nums text-ink">{vehicle.plate}</span>
+              <span className="font-mono text-mono-md tabular-nums text-ink">
+                {vehicle.plate}
+              </span>
               {vehicle.colour ? (
                 <span className="inline-flex min-w-0 items-center gap-1 font-sans text-label-sm text-ink-variant">
                   <ColourSwatch colour={vehicle.colour} />
@@ -133,7 +157,10 @@ export function VehicleCard({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-berry">
+              <span
+                aria-hidden="true"
+                className="flex h-full w-full items-center justify-center text-berry"
+              >
                 <Icon name="car" className="h-12 w-12" />
               </span>
             )}
@@ -163,7 +190,9 @@ export function VehicleCard({
           <div className="flex items-start justify-between gap-gutter-sm">
             <div className="flex flex-col gap-1">
               <h2 className="font-display text-headline-md text-ink">{name}</h2>
-              <p className="font-sans text-body-md text-ink-variant">{detailLine(vehicle)}</p>
+              <p className="font-sans text-body-md text-ink-variant">
+                {detailLine(vehicle)}
+              </p>
             </div>
             <span className="shrink-0 rounded-md bg-canvas px-3 py-1 font-mono text-mono-md tabular-nums text-ink">
               {vehicle.plate}
@@ -187,7 +216,9 @@ export function VehicleCard({
                 Last parked {formatDay(status.lastParkedAt)}
               </span>
             ) : (
-              <span className="font-sans text-label-sm text-ink-variant">Not parked yet</span>
+              <span className="font-sans text-label-sm text-ink-variant">
+                Not parked yet
+              </span>
             )}
           </div>
         </div>

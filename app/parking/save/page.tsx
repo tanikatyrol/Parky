@@ -8,6 +8,7 @@ import type { Vehicle } from "@/lib/types";
 export const metadata: Metadata = {
   title: "Save My Parking",
   description: "Remember your exact parking spot in four quick steps.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";

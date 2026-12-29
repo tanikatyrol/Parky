@@ -33,7 +33,10 @@ const errorClass = "font-sans text-label-sm text-error";
 const initialState: VehicleFormState = {};
 
 export function AddVehicleForm() {
-  const [state, formAction, pending] = useActionState(createVehicle, initialState);
+  const [state, formAction, pending] = useActionState(
+    createVehicle,
+    initialState,
+  );
   const [colour, setColour] = useState<string | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -104,7 +107,10 @@ export function AddVehicleForm() {
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-gutter-md lg:grid lg:grid-cols-3 lg:items-start lg:gap-gutter-lg">
+    <form
+      action={formAction}
+      className="flex flex-col gap-gutter-md lg:grid lg:grid-cols-3 lg:items-start lg:gap-gutter-lg"
+    >
       {/* Left column: photo + PARKY tip (desktop) */}
       <div className="flex flex-col gap-gutter-md">
         {photoField}
@@ -119,7 +125,8 @@ export function AddVehicleForm() {
             className="h-14 w-14 shrink-0 rounded-lg bg-surface object-cover"
           />
           <p className="font-sans text-body-md text-ink">
-            Adding your plate and colour helps you spot your car faster in busy malls.
+            Adding your plate and colour helps you spot your car faster in busy
+            malls.
           </p>
         </div>
       </div>
@@ -197,7 +204,11 @@ export function AddVehicleForm() {
 
           <label className="flex flex-col gap-gutter-xs">
             <span className={labelClass}>Vehicle type</span>
-            <select name="vehicle_type" defaultValue="car" className={inputClass}>
+            <select
+              name="vehicle_type"
+              defaultValue="car"
+              className={inputClass}
+            >
               {VEHICLE_TYPES.map((type) => (
                 <option key={type.value} value={type.value}>
                   {type.label}
@@ -210,7 +221,9 @@ export function AddVehicleForm() {
         <fieldset className="flex flex-col gap-gutter-sm">
           <legend className="flex w-full items-center justify-between">
             <span className={labelClass}>Vehicle colour</span>
-            <span className="font-sans text-label-sm text-berry">{colour ?? "Optional"}</span>
+            <span className="font-sans text-label-sm text-berry">
+              {colour ?? "Optional"}
+            </span>
           </legend>
 
           <div className="grid grid-cols-4 gap-gutter-sm">

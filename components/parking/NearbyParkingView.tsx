@@ -153,13 +153,13 @@ export function NearbyParkingView({ lots }: { lots: NearbyLot[] }) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search mall, street, or zone..."
             aria-label="Search nearby parking"
-            className="min-h-12 w-full rounded-lg border border-line bg-surface pl-11 pr-4 font-sans text-body-md text-ink placeholder:text-ink-secondary shadow-card focus:border-berry focus:outline-none focus:ring-2 focus:ring-pink/25"
+            className="min-h-12 w-full rounded-lg border border-line bg-surface pl-11 pr-4 font-sans text-body-md text-ink placeholder:text-ink-variant shadow-card focus:border-berry focus:outline-none focus:ring-2 focus:ring-pink/25"
           />
         </div>
       </div>
 
       <div
-        role="tablist"
+        role="group"
         aria-label="Filter nearby parking"
         className="flex flex-nowrap items-center gap-gutter-sm overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible"
       >
@@ -169,8 +169,7 @@ export function NearbyParkingView({ lots }: { lots: NearbyLot[] }) {
             <button
               key={chip.key}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => setFilter(chip.key)}
               className={`min-h-10 shrink-0 rounded-full px-4 font-sans text-label-sm transition-colors duration-[120ms] ${
                 active

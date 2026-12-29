@@ -44,7 +44,8 @@ export function FindMyCarView({
       session.zone ? `${session.zone} Zone` : null,
     ]
       .filter(Boolean)
-      .join(" • ") || (session.floor_level ? `Level ${session.floor_level}` : "Saved spot");
+      .join(" • ") ||
+    (session.floor_level ? `Level ${session.floor_level}` : "Saved spot");
 
   const directionsHref =
     session.latitude !== null && session.longitude !== null
@@ -57,7 +58,9 @@ export function FindMyCarView({
         accent ? "bg-pale" : "bg-canvas"
       }`}
     >
-      <span className={`font-sans text-label-sm ${accent ? "text-berry" : "text-ink-variant"}`}>
+      <span
+        className={`font-sans text-label-sm ${accent ? "text-berry" : "text-ink-variant"}`}
+      >
         {label}
       </span>
       <span
@@ -111,7 +114,10 @@ export function FindMyCarView({
             onClick={() => setFound(true)}
             className="press inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-surface px-gutter-md py-2.5 font-sans text-label-lg text-ink shadow-card transition-colors hover:bg-pale"
           >
-            <Icon name="check-circle" className="h-[18px] w-[18px] text-success" />
+            <Icon
+              name="check-circle"
+              className="h-[18px] w-[18px] text-success-strong"
+            />
             <span>Car Found</span>
           </button>
         ) : (
@@ -175,8 +181,12 @@ export function FindMyCarView({
               className="h-20 w-20 shrink-0 rounded-lg bg-surface object-cover shadow-card"
             />
             <div className="flex min-w-0 flex-col gap-1">
-              <span className="font-sans text-label-sm text-berry">PARKY Tip</span>
-              <p className="font-sans text-body-md text-pretty text-ink">{buildTip(session)}</p>
+              <span className="font-sans text-label-sm text-berry">
+                PARKY Tip
+              </span>
+              <p className="font-sans text-body-md text-pretty text-ink">
+                {buildTip(session)}
+              </p>
             </div>
           </section>
 
@@ -198,9 +208,13 @@ export function FindMyCarView({
             )}
 
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <h2 className="truncate font-sans text-title-md text-ink">{vehicleName}</h2>
+              <h2 className="truncate font-sans text-title-md text-ink">
+                {vehicleName}
+              </h2>
               <p className="truncate font-sans text-body-md text-ink-variant">
-                {vehicle ? `${vehicle.make} ${vehicle.model}` : "Vehicle details unavailable"}
+                {vehicle
+                  ? `${vehicle.make} ${vehicle.model}`
+                  : "Vehicle details unavailable"}
               </p>
               <span className="font-mono text-mono-md tabular-nums text-berry">
                 {vehicle?.plate ?? "—"}
@@ -211,7 +225,9 @@ export function FindMyCarView({
           {session.photo_url ? (
             <article className="hidden flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md shadow-card lg:flex">
               <div className="flex items-center justify-between">
-                <h2 className="font-sans text-title-md text-ink">Saved Bay Photo</h2>
+                <h2 className="font-sans text-title-md text-ink">
+                  Saved Bay Photo
+                </h2>
                 <Icon name="images" className="h-5 w-5 text-berry" />
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -221,7 +237,9 @@ export function FindMyCarView({
                 className="h-44 w-full rounded-lg bg-pale object-cover"
               />
               {session.note ? (
-                <p className="font-sans text-body-md text-ink-variant">{session.note}</p>
+                <p className="font-sans text-body-md text-ink-variant">
+                  {session.note}
+                </p>
               ) : null}
             </article>
           ) : null}
@@ -301,7 +319,9 @@ export function FindMyCarView({
                 className="h-12 w-16 shrink-0 rounded-sm object-cover"
               />
               <span className="min-w-0 flex-1">
-                <span className="block font-sans text-label-lg text-ink">Saved Bay Photo</span>
+                <span className="block font-sans text-label-lg text-ink">
+                  Saved Bay Photo
+                </span>
                 <span className="block truncate font-sans text-body-md text-ink-variant">
                   {session.note || "Tap to view"}
                 </span>
@@ -344,7 +364,10 @@ export function FindMyCarView({
         </section>
 
         {/* Mobile actions */}
-        <section aria-label="Navigation actions" className="flex flex-col gap-gutter-sm lg:hidden">
+        <section
+          aria-label="Navigation actions"
+          className="flex flex-col gap-gutter-sm lg:hidden"
+        >
           {actions}
         </section>
       </div>
@@ -378,7 +401,10 @@ export function FindMyCarView({
               </p>
             </div>
 
-            <form action={endParkingSession.bind(null, session.id, "home")} className="w-full">
+            <form
+              action={endParkingSession.bind(null, session.id, "home")}
+              className="w-full"
+            >
               <button
                 type="submit"
                 className="press inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"

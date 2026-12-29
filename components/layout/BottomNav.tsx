@@ -9,8 +9,18 @@ type NavItem = { href: string; label: string; icon: IconName; match: string[] };
 const items: NavItem[] = [
   { href: "/home", label: "Home", icon: "home", match: ["/home"] },
   { href: "/garage", label: "My Garage", icon: "car", match: ["/garage"] },
-  { href: "/parking/save", label: "Save", icon: "add-location", match: ["/parking/save"] },
-  { href: "/history", label: "My Parking", icon: "history", match: ["/history"] },
+  {
+    href: "/parking/save",
+    label: "Save",
+    icon: "add-location",
+    match: ["/parking/save"],
+  },
+  {
+    href: "/history",
+    label: "My Parking",
+    icon: "history",
+    match: ["/history"],
+  },
   { href: "/account", label: "Profile", icon: "person", match: ["/account"] },
 ];
 
@@ -31,14 +41,21 @@ export function BottomNav() {
 
           if (isCenter) {
             return (
-              <div key={item.href} className="-mt-6 flex flex-col items-center justify-center">
+              <div
+                key={item.href}
+                className="-mt-6 flex flex-col items-center justify-center"
+              >
                 <Link
                   href={item.href}
                   aria-label="Save Parking"
                   aria-current={active ? "page" : undefined}
                   className="press flex h-14 w-14 items-center justify-center rounded-full bg-berry text-white shadow-ambient hover:opacity-95"
                 >
-                  <Icon name="add-location" className="h-[26px] w-[26px]" strokeWidth={2} />
+                  <Icon
+                    name="add-location"
+                    className="h-[26px] w-[26px]"
+                    strokeWidth={2}
+                  />
                 </Link>
                 <span className="mt-1 font-sans text-label-sm font-semibold text-berry">
                   {item.label}

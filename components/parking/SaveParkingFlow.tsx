@@ -236,7 +236,9 @@ export function SaveParkingFlow({
               key={item.n}
               type="button"
               role="tab"
+              id={`save-step-tab-${item.n}`}
               aria-selected={active}
+              aria-controls="save-step-panel"
               onClick={() => goTo(item.n)}
               className={`rounded-lg bg-surface p-3.5 text-left transition-colors duration-[120ms] ${
                 active
@@ -258,7 +260,12 @@ export function SaveParkingFlow({
       </div>
 
       {/* ---------------------------------- Panel ----------------------------------- */}
-      <section className="flex flex-col gap-gutter-md lg:rounded-xl lg:bg-surface lg:p-gutter-lg lg:shadow-card">
+      <section
+        id="save-step-panel"
+        role="tabpanel"
+        aria-labelledby={`save-step-tab-${step}`}
+        className="flex flex-col gap-gutter-md lg:rounded-xl lg:bg-surface lg:p-gutter-lg lg:shadow-card"
+      >
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-headline-lg-mobile text-ink lg:text-headline-md">
             {current.title}
@@ -516,7 +523,7 @@ export function SaveParkingFlow({
                     type="button"
                     onClick={clearPhoto}
                     aria-label="Remove photo"
-                    className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface text-error shadow-card"
+                    className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface text-error shadow-card"
                   >
                     <Icon name="trash" className="h-[18px] w-[18px]" />
                   </button>

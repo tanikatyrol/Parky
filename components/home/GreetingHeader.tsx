@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Avatar } from "@/components/layout/Avatar";
 import { Icon } from "@/components/icons/Icon";
 
@@ -52,18 +53,17 @@ export function GreetingHeader({
           className="h-10 w-10 rounded-full bg-surface object-cover shadow-card lg:hidden"
         />
 
-        <button
-          type="button"
-          aria-label="Notifications"
+        <Link
+          href="/account"
+          aria-label="Notification settings"
           className="press relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink shadow-card transition-colors duration-[120ms] hover:bg-pale lg:h-12 lg:w-12"
         >
           <Icon name="bell" className="h-[22px] w-[22px]" />
           <span
-            role="status"
-            aria-label="Unread notifications"
+            aria-hidden="true"
             className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-pink ring-2 ring-surface lg:right-3 lg:top-3"
           />
-        </button>
+        </Link>
       </div>
     </header>
   );

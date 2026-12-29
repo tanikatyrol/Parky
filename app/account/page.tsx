@@ -8,6 +8,7 @@ import type { Profile } from "@/lib/types";
 export const metadata: Metadata = {
   title: "Profile",
   description: "Manage your account, vehicles, and parking preferences.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";

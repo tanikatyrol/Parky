@@ -4,7 +4,10 @@ import type { Vehicle } from "@/lib/types";
 
 export function GaragePreview({ vehicle }: { vehicle: Vehicle | null }) {
   return (
-    <section aria-label="Your Garage" className="flex flex-col gap-gutter-sm lg:col-span-5">
+    <section
+      aria-label="Your Garage"
+      className="flex flex-col gap-gutter-sm lg:col-span-5"
+    >
       <div className="flex items-center justify-between gap-gutter-sm">
         <h2 className="font-display text-headline-md text-ink">Your Garage</h2>
         <Link
@@ -50,7 +53,9 @@ export function GaragePreview({ vehicle }: { vehicle: Vehicle | null }) {
             </p>
 
             <div className="mt-0.5 flex items-center gap-gutter-sm">
-              <span className="font-mono text-mono-md tabular-nums text-ink">{vehicle.plate}</span>
+              <span className="font-mono text-mono-md tabular-nums text-ink">
+                {vehicle.plate}
+              </span>
               {vehicle.colour ? (
                 <span className="inline-flex items-center gap-1 font-sans text-label-sm text-ink-variant lg:hidden">
                   <span
@@ -75,7 +80,9 @@ export function GaragePreview({ vehicle }: { vehicle: Vehicle | null }) {
             <Icon name="plus" className="h-6 w-6" strokeWidth={2} />
           </span>
           <span className="flex flex-col">
-            <span className="font-sans text-title-md text-ink">Add your first vehicle</span>
+            <span className="font-sans text-title-md text-ink">
+              Add your first vehicle
+            </span>
             <span className="font-sans text-body-md text-ink-variant">
               Save a plate once, park faster every time.
             </span>

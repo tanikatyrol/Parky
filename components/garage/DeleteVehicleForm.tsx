@@ -29,8 +29,14 @@ export function DeleteVehicleForm({
       }}
       className={size === "page" ? "w-auto" : undefined}
     >
-      <button type="submit" className={size === "page" ? pageClass : `${baseClass} min-h-10`}>
-        <Icon name="trash" className={size === "page" ? "h-[18px] w-[18px]" : "h-4 w-4"} />
+      <button
+        type="submit"
+        className={size === "page" ? pageClass : `${baseClass} min-h-10`}
+      >
+        <Icon
+          name="trash"
+          className={size === "page" ? "h-[18px] w-[18px]" : "h-4 w-4"}
+        />
         <span>Delete</span>
       </button>
     </form>

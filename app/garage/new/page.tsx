@@ -8,6 +8,7 @@ import { requireShellUser } from "@/lib/session";
 export const metadata: Metadata = {
   title: "Add Vehicle",
   description: "Tell PARKY a little about your ride.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
-import { VehicleCard, type VehicleStatus } from "@/components/garage/VehicleCard";
+import {
+  VehicleCard,
+  type VehicleStatus,
+} from "@/components/garage/VehicleCard";
 import { Icon } from "@/components/icons/Icon";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
@@ -10,11 +13,15 @@ import type { ParkingSession, Vehicle } from "@/lib/types";
 export const metadata: Metadata = {
   title: "My Garage",
   description: "All your favourite rides, in one place.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
 
-type SessionRow = Pick<ParkingSession, "id" | "vehicle_id" | "place_name" | "started_at" | "ended_at">;
+type SessionRow = Pick<
+  ParkingSession,
+  "id" | "vehicle_id" | "place_name" | "started_at" | "ended_at"
+>;
 
 export default async function GaragePage({
   searchParams,
@@ -44,8 +51,12 @@ export default async function GaragePage({
 
   const statuses: Record<string, VehicleStatus> = {};
   for (const vehicle of vehicles) {
-    const active = sessions.find((session) => !session.ended_at && session.vehicle_id === vehicle.id);
-    const last = sessions.find((session) => session.ended_at && session.vehicle_id === vehicle.id);
+    const active = sessions.find(
+      (session) => !session.ended_at && session.vehicle_id === vehicle.id,
+    );
+    const last = sessions.find(
+      (session) => session.ended_at && session.vehicle_id === vehicle.id,
+    );
 
     statuses[vehicle.id] = {
       activePlace: active?.place_name ?? null,
@@ -70,7 +81,11 @@ export default async function GaragePage({
             href="/garage/new"
             className="press inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-berry px-gutter-md py-2.5 font-sans text-label-lg text-white shadow-card hover:opacity-95 lg:gap-gutter-sm lg:px-gutter-lg lg:py-3"
           >
-            <Icon name="plus" className="h-[18px] w-[18px] lg:h-5 lg:w-5" strokeWidth={2} />
+            <Icon
+              name="plus"
+              className="h-[18px] w-[18px] lg:h-5 lg:w-5"
+              strokeWidth={2}
+            />
             <span>Add Vehicle</span>
           </Link>
         </header>
@@ -94,7 +109,12 @@ export default async function GaragePage({
                 <VehicleCard
                   key={vehicle.id}
                   vehicle={vehicle}
-                  status={statuses[vehicle.id] ?? { activePlace: null, lastParkedAt: null }}
+                  status={
+                    statuses[vehicle.id] ?? {
+                      activePlace: null,
+                      lastParkedAt: null,
+                    }
+                  }
                 />
               ))}
             </section>
@@ -112,9 +132,12 @@ export default async function GaragePage({
                 className="h-20 w-20 rounded-lg bg-pale object-cover"
               />
               <div className="flex flex-col gap-1">
-                <h2 className="font-display text-headline-md text-ink">Your garage is empty</h2>
+                <h2 className="font-display text-headline-md text-ink">
+                  Your garage is empty
+                </h2>
                 <p className="font-sans text-body-md text-ink-variant">
-                  Add your first vehicle so PARKY knows which car is parked where.
+                  Add your first vehicle so PARKY knows which car is parked
+                  where.
                 </p>
               </div>
               <Link
@@ -143,17 +166,22 @@ export default async function GaragePage({
               <div className="flex min-w-0 flex-col gap-1">
                 <h3 className="font-sans text-title-md text-ink">
                   <span className="lg:hidden">
-                    {vehicles.length > 0 ? "Got another ride?" : "Start your garage"}
+                    {vehicles.length > 0
+                      ? "Got another ride?"
+                      : "Start your garage"}
                   </span>
-                  <span className="hidden lg:inline">Keep every vehicle organized</span>
+                  <span className="hidden lg:inline">
+                    Keep every vehicle organized
+                  </span>
                 </h3>
                 <p className="font-sans text-body-md text-ink-variant">
                   <span className="lg:hidden">
-                    Add motorcycles, family cars, or rentals so PARKY remembers them all.
+                    Add motorcycles, family cars, or rentals so PARKY remembers
+                    them all.
                   </span>
                   <span className="hidden lg:inline">
-                    Set your primary car as Default so PARKY pre-selects it whenever you save a
-                    parking spot.
+                    Set your primary car as Default so PARKY pre-selects it
+                    whenever you save a parking spot.
                   </span>
                 </p>
               </div>

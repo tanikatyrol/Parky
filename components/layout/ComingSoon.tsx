@@ -27,7 +27,9 @@ export async function ComingSoon({
           <h1 className="font-display text-headline-lg-mobile text-ink lg:text-headline-lg">
             {title}
           </h1>
-          <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">{copy}</p>
+          <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
+            {copy}
+          </p>
         </div>
 
         <div className="flex flex-col items-center gap-gutter-md rounded-xl bg-surface p-gutter-lg text-center shadow-card">
@@ -38,9 +40,12 @@ export async function ComingSoon({
             <Icon name={icon} className="h-7 w-7" />
           </span>
           <div className="flex flex-col gap-1">
-            <h2 className="font-display text-headline-md text-ink">Coming up next</h2>
+            <h2 className="font-display text-headline-md text-ink">
+              Coming up next
+            </h2>
             <p className="font-sans text-body-md text-ink-variant">
-              This screen is on the PARKY build list — it will land in an upcoming update.
+              This screen is on the PARKY build list — it will land in an
+              upcoming update.
             </p>
           </div>
           <Link

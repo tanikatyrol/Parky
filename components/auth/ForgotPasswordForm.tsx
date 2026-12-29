@@ -14,8 +14,12 @@ export function ForgotPasswordForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
-      {state?.error ? <FormNotice tone="error">{state.error}</FormNotice> : null}
-      {state?.message ? <FormNotice tone="success">{state.message}</FormNotice> : null}
+      {state?.error ? (
+        <FormNotice tone="error">{state.error}</FormNotice>
+      ) : null}
+      {state?.message ? (
+        <FormNotice tone="success">{state.message}</FormNotice>
+      ) : null}
 
       <div>
         <label htmlFor="email" className="field-label">
@@ -38,7 +42,10 @@ export function ForgotPasswordForm() {
       <SubmitButton pending={pending}>Send reset link</SubmitButton>
 
       <p className="text-center font-sans text-body-md text-ink-variant">
-        <Link href="/sign-in" className="font-semibold text-berry hover:underline">
+        <Link
+          href="/sign-in"
+          className="font-semibold text-berry hover:underline"
+        >
           Back to sign in
         </Link>
       </p>

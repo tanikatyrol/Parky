@@ -4,8 +4,12 @@ import { formatDay } from "@/lib/format";
 import type { ParkingSession, Vehicle } from "@/lib/types";
 
 function spotSummary(session: ParkingSession, vehicle?: Vehicle) {
-  const vehicleName = vehicle?.nickname?.trim() || (vehicle ? `${vehicle.make} ${vehicle.model}` : null);
-  const spot = [session.floor_level, session.zone?.trim(), session.bay_code].filter(Boolean).join(", ");
+  const vehicleName =
+    vehicle?.nickname?.trim() ||
+    (vehicle ? `${vehicle.make} ${vehicle.model}` : null);
+  const spot = [session.floor_level, session.zone?.trim(), session.bay_code]
+    .filter(Boolean)
+    .join(", ");
 
   return [vehicleName, spot].filter(Boolean).join(" • ") || "Parking session";
 }
@@ -18,9 +22,14 @@ export function RecentActivity({
   vehiclesById: Record<string, Vehicle>;
 }) {
   return (
-    <section aria-label="Recent parking activity" className="flex flex-col gap-gutter-sm lg:col-span-7">
+    <section
+      aria-label="Recent parking activity"
+      className="flex flex-col gap-gutter-sm lg:col-span-7"
+    >
       <div className="flex items-center justify-between gap-gutter-sm">
-        <h2 className="font-display text-headline-md text-ink">Recent Activity</h2>
+        <h2 className="font-display text-headline-md text-ink">
+          Recent Activity
+        </h2>
         <Link
           href="/history"
           className="font-sans text-label-lg text-berry underline-offset-4 hover:underline"
@@ -38,7 +47,9 @@ export function RecentActivity({
             <Icon name="clock" className="h-5 w-5" />
           </span>
           <div className="flex flex-col">
-            <h3 className="font-sans text-title-md text-ink">No parking sessions yet</h3>
+            <h3 className="font-sans text-title-md text-ink">
+              No parking sessions yet
+            </h3>
             <p className="font-sans text-body-md text-ink-variant">
               Your saved spots will show up here.
             </p>
@@ -59,9 +70,16 @@ export function RecentActivity({
                   <Icon name="pin" className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="truncate font-sans text-title-md text-ink">{session.place_name}</h3>
+                  <h3 className="truncate font-sans text-title-md text-ink">
+                    {session.place_name}
+                  </h3>
                   <p className="truncate font-sans text-body-md text-ink-variant">
-                    {spotSummary(session, session.vehicle_id ? vehiclesById[session.vehicle_id] : undefined)}
+                    {spotSummary(
+                      session,
+                      session.vehicle_id
+                        ? vehiclesById[session.vehicle_id]
+                        : undefined,
+                    )}
                   </p>
                 </div>
               </div>

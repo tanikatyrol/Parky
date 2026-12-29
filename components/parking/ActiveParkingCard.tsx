@@ -1,10 +1,21 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
-import { endParkingSession, undoEndParkingSession } from "@/lib/actions/parking";
+import {
+  endParkingSession,
+  undoEndParkingSession,
+} from "@/lib/actions/parking";
 import { formatDayAndTime } from "@/lib/format";
 import type { ParkingSession, Vehicle } from "@/lib/types";
 
-function Stat({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function Stat({
+  label,
+  value,
+  mono,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
   return (
     <div className="flex min-w-0 flex-col">
       <span className="font-sans text-label-sm text-ink-variant">{label}</span>
@@ -21,9 +32,18 @@ function Stat({ label, value, mono }: { label: string; value: string; mono?: boo
   );
 }
 
-function EndSessionButton({ sessionId, className }: { sessionId: string; className: string }) {
+function EndSessionButton({
+  sessionId,
+  className,
+}: {
+  sessionId: string;
+  className: string;
+}) {
   return (
-    <form action={endParkingSession.bind(null, sessionId, "history")} className="w-full lg:w-auto">
+    <form
+      action={endParkingSession.bind(null, sessionId, "history")}
+      className="w-full lg:w-auto"
+    >
       <button type="submit" className={className}>
         <Icon name="check-circle" className="h-5 w-5" />
         <span>End Parking Session</span>
@@ -40,9 +60,11 @@ export function ActiveParkingCard({
   vehicle: Vehicle | null;
 }) {
   const vehicleName =
-    vehicle?.nickname?.trim() || (vehicle ? `${vehicle.make} ${vehicle.model}` : "Your vehicle");
+    vehicle?.nickname?.trim() ||
+    (vehicle ? `${vehicle.make} ${vehicle.model}` : "Your vehicle");
   const plate = vehicle?.plate ?? "—";
-  const subtitle = session.note?.trim() || session.address || "Saved with PARKY";
+  const subtitle =
+    session.note?.trim() || session.address || "Saved with PARKY";
 
   return (
     <section aria-label="Active parking session">
@@ -64,7 +86,9 @@ export function ActiveParkingCard({
             <h2 className="mt-1 truncate font-display text-headline-md text-ink">
               {session.place_name}
             </h2>
-            <p className="truncate font-sans text-body-md text-ink-variant">{subtitle}</p>
+            <p className="truncate font-sans text-body-md text-ink-variant">
+              {subtitle}
+            </p>
           </div>
 
           {session.photo_url ? (
@@ -86,7 +110,9 @@ export function ActiveParkingCard({
 
         <div className="flex flex-col gap-gutter-sm rounded-md bg-canvas p-3">
           <div className="flex items-center justify-between gap-gutter-sm">
-            <span className="truncate font-sans text-label-lg text-ink">{vehicleName}</span>
+            <span className="truncate font-sans text-label-lg text-ink">
+              {vehicleName}
+            </span>
             <span className="shrink-0 font-mono text-mono-md tabular-nums text-ink-variant">
               {plate}
             </span>
@@ -207,14 +233,19 @@ export function SessionEndedBanner({ session }: { session: ParkingSession }) {
           className="h-14 w-14 shrink-0 rounded-lg bg-pale object-cover"
         />
         <div className="min-w-0">
-          <h2 className="font-sans text-title-md text-ink">Session completed!</h2>
+          <h2 className="font-sans text-title-md text-ink">
+            Session completed!
+          </h2>
           <p className="truncate font-sans text-body-md text-ink-variant">
             {session.place_name} has been moved to your parking history.
           </p>
         </div>
       </div>
 
-      <form action={undoEndParkingSession.bind(null, session.id)} className="shrink-0">
+      <form
+        action={undoEndParkingSession.bind(null, session.id)}
+        className="shrink-0"
+      >
         <button
           type="submit"
           className="min-h-10 rounded-md bg-pale px-3 font-sans text-label-sm text-berry transition-colors hover:bg-pale-high lg:min-h-11 lg:rounded-lg lg:px-gutter-md lg:text-label-lg"

@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
-import { ActiveParkingCard, SessionEndedBanner } from "@/components/parking/ActiveParkingCard";
-import { HistoryBoard, type HistoryItem, type VehicleFilter } from "@/components/parking/HistoryBoard";
+import {
+  ActiveParkingCard,
+  SessionEndedBanner,
+} from "@/components/parking/ActiveParkingCard";
+import {
+  HistoryBoard,
+  type HistoryItem,
+  type VehicleFilter,
+} from "@/components/parking/HistoryBoard";
 import { Icon } from "@/components/icons/Icon";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
@@ -12,6 +19,7 @@ import type { ParkingSession, Vehicle } from "@/lib/types";
 export const metadata: Metadata = {
   title: "My Parking",
   description: "Track your active parking session and revisit past spots.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
@@ -27,7 +35,11 @@ export default async function MyParkingPage({
   const supabase = await createClient();
 
   const [sessionsResult, vehiclesResult] = await Promise.all([
-    supabase.from("parking_sessions").select("*").order("started_at", { ascending: false }).limit(40),
+    supabase
+      .from("parking_sessions")
+      .select("*")
+      .order("started_at", { ascending: false })
+      .limit(40),
     supabase.from("vehicles").select("*"),
   ]);
 
@@ -38,14 +50,23 @@ export default async function MyParkingPage({
   ) as Record<string, Vehicle>;
 
   const active = sessions.find((session) => !session.ended_at) ?? null;
-  const endedSession = ended ? sessions.find((session) => session.id === ended) ?? null : null;
+  const endedSession = ended
+    ? (sessions.find((session) => session.id === ended) ?? null)
+    : null;
 
   const items: HistoryItem[] = sessions.map((session) => {
-    const vehicle = session.vehicle_id ? vehiclesById[session.vehicle_id] : undefined;
-    const spot = [session.floor_level, session.zone, session.bay_code].filter(Boolean).join(", ");
+    const vehicle = session.vehicle_id
+      ? vehiclesById[session.vehicle_id]
+      : undefined;
+    const spot = [session.floor_level, session.zone, session.bay_code]
+      .filter(Boolean)
+      .join(", ");
 
     const meta = session.ended_at
-      ? [formatDay(session.ended_at), formatDuration(session.started_at, session.ended_at)]
+      ? [
+          formatDay(session.ended_at),
+          formatDuration(session.started_at, session.ended_at),
+        ]
           .filter(Boolean)
           .join(" • ")
       : formatDayAndTime(session.started_at);
@@ -66,7 +87,9 @@ export default async function MyParkingPage({
   });
 
   const vehicleFilters: VehicleFilter[] = vehicles
-    .filter((vehicle) => sessions.some((session) => session.vehicle_id === vehicle.id))
+    .filter((vehicle) =>
+      sessions.some((session) => session.vehicle_id === vehicle.id),
+    )
     .slice(0, 4)
     .map((vehicle) => ({
       key: vehicle.id,
@@ -82,7 +105,9 @@ export default async function MyParkingPage({
               My Parking
             </h1>
             <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
-              <span className="lg:hidden">Active session &amp; saved history</span>
+              <span className="lg:hidden">
+                Active session &amp; saved history
+              </span>
               <span className="hidden lg:inline">
                 Track your active parking session and revisit past spots.
               </span>
@@ -93,7 +118,11 @@ export default async function MyParkingPage({
             href="/parking/save"
             className="press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-berry px-4 font-sans text-label-lg text-white shadow-card hover:opacity-95 lg:min-h-12 lg:gap-gutter-sm lg:px-gutter-lg lg:py-3"
           >
-            <Icon name="add-location" className="h-[18px] w-[18px] lg:h-5 lg:w-5" strokeWidth={2} />
+            <Icon
+              name="add-location"
+              className="h-[18px] w-[18px] lg:h-5 lg:w-5"
+              strokeWidth={2}
+            />
             <span className="lg:hidden">Save Spot</span>
             <span className="hidden lg:inline">Save New Parking</span>
           </Link>
@@ -115,7 +144,11 @@ export default async function MyParkingPage({
         {active ? (
           <ActiveParkingCard
             session={active}
-            vehicle={active.vehicle_id ? vehiclesById[active.vehicle_id] ?? null : null}
+            vehicle={
+              active.vehicle_id
+                ? (vehiclesById[active.vehicle_id] ?? null)
+                : null
+            }
           />
         ) : null}
 
@@ -133,9 +166,12 @@ export default async function MyParkingPage({
               className="h-20 w-20 rounded-lg bg-pale object-cover"
             />
             <div className="flex flex-col gap-1">
-              <h2 className="font-display text-headline-md text-ink">No parking sessions yet</h2>
+              <h2 className="font-display text-headline-md text-ink">
+                No parking sessions yet
+              </h2>
               <p className="font-sans text-body-md text-ink-variant">
-                Save your first parking spot and PARKY will keep this history tidy for you.
+                Save your first parking spot and PARKY will keep this history
+                tidy for you.
               </p>
             </div>
             <Link

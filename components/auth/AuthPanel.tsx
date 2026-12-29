@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons/Icon";
 import { signInAction, signUpAction, type AuthState } from "@/lib/actions/auth";
 
 const fieldClass =
-  "w-full min-h-12 rounded-md border border-line bg-canvas px-4 font-sans text-body-md text-ink placeholder:text-ink-secondary focus:border-berry focus:outline-none focus:ring-2 focus:ring-pink/25";
+  "w-full min-h-12 rounded-md border border-line bg-canvas px-4 font-sans text-body-md text-ink placeholder:text-ink-variant focus:border-berry focus:outline-none focus:ring-2 focus:ring-pink/25";
 const labelClass = "font-sans text-label-lg text-ink";
 const submitClass =
   "press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card transition-[background-color,opacity] duration-[120ms] hover:bg-berry-600 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-secondary";
@@ -340,7 +340,7 @@ export function AuthPanel({
       ) : null}
 
       {showBackLink ? (
-        <div className="pt-1 text-center">
+        <div className="hidden pt-1 text-center lg:block">
           <Link
             href="/"
             className="font-sans text-label-sm text-berry hover:underline"

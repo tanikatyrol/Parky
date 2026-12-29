@@ -1,37 +1,30 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { GreetingHeader } from "@/components/home/GreetingHeader";
 import { ActiveSessionCard } from "@/components/home/ActiveSessionCard";
 import { QuickActions } from "@/components/home/QuickActions";
 import { GaragePreview } from "@/components/home/GaragePreview";
 import { RecentActivity } from "@/components/home/RecentActivity";
-import { createClient, getSessionUser } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
+import { requireSession } from "@/lib/session";
 import { firstNameOf } from "@/lib/format";
-import type { ParkingSession, Profile, Vehicle } from "@/lib/types";
+import type { ParkingSession, Vehicle } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Home",
-  description: "Your parking at a glance — active sessions, your garage and recent activity.",
+  description:
+    "Your parking at a glance — active sessions, your garage and recent activity.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const user = await getSessionUser();
-
-  if (!user) {
-    redirect("/sign-in?next=/home");
-  }
+  const { shellUser } = await requireSession("/home");
 
   const supabase = await createClient();
 
-  const [profileResult, vehiclesResult, sessionsResult] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("id, full_name, phone, avatar_url, home_city")
-      .eq("id", user.id)
-      .maybeSingle(),
+  const [vehiclesResult, sessionsResult] = await Promise.all([
     supabase
       .from("vehicles")
       .select("*")
@@ -44,7 +37,6 @@ export default async function HomePage() {
       .limit(12),
   ]);
 
-  const profile = (profileResult.data ?? null) as Profile | null;
   const vehicles = (vehiclesResult.data ?? []) as Vehicle[];
   const sessions = (sessionsResult.data ?? []) as ParkingSession[];
 
@@ -55,20 +47,20 @@ export default async function HomePage() {
   ) as Record<string, Vehicle>;
 
   const activeSession = sessions.find((session) => !session.ended_at) ?? null;
-  const recentSessions = sessions.filter((session) => session.ended_at).slice(0, 3);
+  const recentSessions = sessions
+    .filter((session) => session.ended_at)
+    .slice(0, 3);
 
-  const fullName = profile?.full_name?.trim() || user.email?.split("@")[0] || "PARKY driver";
-  const email = user.email ?? "";
-  const firstName = firstNameOf(profile?.full_name, user.email);
+  const firstName = firstNameOf(shellUser.name, shellUser.email);
 
   return (
-    <AppShell user={{ name: fullName, email, avatarUrl: profile?.avatar_url ?? null }}>
+    <AppShell user={shellUser}>
       <div className="flex flex-col gap-gutter-lg">
         <GreetingHeader
           firstName={firstName}
-          name={fullName}
-          email={email}
-          avatarUrl={profile?.avatar_url ?? null}
+          name={shellUser.name}
+          email={shellUser.email}
+          avatarUrl={shellUser.avatarUrl}
         />
 
         <div className="flex flex-col gap-gutter-lg lg:grid lg:grid-cols-12 lg:items-stretch">
@@ -76,7 +68,9 @@ export default async function HomePage() {
             <ActiveSessionCard
               session={activeSession}
               vehicle={
-                activeSession?.vehicle_id ? vehiclesById[activeSession.vehicle_id] ?? null : defaultVehicle
+                activeSession?.vehicle_id
+                  ? (vehiclesById[activeSession.vehicle_id] ?? null)
+                  : defaultVehicle
               }
             />
           </div>
@@ -86,7 +80,10 @@ export default async function HomePage() {
 
         <div className="flex flex-col gap-gutter-lg lg:grid lg:grid-cols-12 lg:items-start">
           <GaragePreview vehicle={defaultVehicle} />
-          <RecentActivity sessions={recentSessions} vehiclesById={vehiclesById} />
+          <RecentActivity
+            sessions={recentSessions}
+            vehiclesById={vehiclesById}
+          />
         </div>
       </div>
     </AppShell>

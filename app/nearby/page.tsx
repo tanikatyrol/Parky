@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/session";
 export const metadata: Metadata = {
   title: "Find Nearby Parking",
   description: "Live bay availability around Mid Valley City.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";

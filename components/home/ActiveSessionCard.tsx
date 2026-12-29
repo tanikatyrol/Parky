@@ -3,7 +3,15 @@ import { Icon } from "@/components/icons/Icon";
 import { formatDayAndTime } from "@/lib/format";
 import type { ParkingSession, Vehicle } from "@/lib/types";
 
-function Stat({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function Stat({
+  label,
+  value,
+  mono,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
   return (
     <div className="flex min-w-0 flex-col">
       <dt className="font-sans text-label-sm text-ink-variant">{label}</dt>
@@ -36,8 +44,8 @@ export function ActiveSessionCard({
                 Where&rsquo;s your car right now?
               </h2>
               <p className="font-sans text-body-md text-ink-variant">
-                Save your parking spot in a few taps and PARKY will remember the floor, zone and bay
-                for you.
+                Save your parking spot in a few taps and PARKY will remember the
+                floor, zone and bay for you.
               </p>
             </div>
 
@@ -63,7 +71,9 @@ export function ActiveSessionCard({
     );
   }
 
-  const vehicleName = vehicle?.nickname?.trim() || (vehicle ? `${vehicle.make} ${vehicle.model}` : "No vehicle linked");
+  const vehicleName =
+    vehicle?.nickname?.trim() ||
+    (vehicle ? `${vehicle.make} ${vehicle.model}` : "No vehicle linked");
 
   return (
     <section aria-label="Active parking session" className="lg:h-full">
@@ -75,7 +85,10 @@ export function ActiveSessionCard({
                 role="status"
                 className="inline-flex items-center gap-1 rounded-full bg-success px-2.5 py-0.5 font-sans text-label-sm text-ink"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-ink/70" aria-hidden="true" />
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-ink/70"
+                  aria-hidden="true"
+                />
                 Parked
               </span>
               <span className="font-sans text-label-sm tabular-nums text-ink-variant">
@@ -83,8 +96,12 @@ export function ActiveSessionCard({
               </span>
             </div>
 
-            <h2 className="mt-1 font-display text-headline-md text-ink">Your car is parked!</h2>
-            <p className="truncate font-sans text-title-md text-berry">{session.place_name}</p>
+            <h2 className="mt-1 font-display text-headline-md text-ink">
+              Your car is parked!
+            </h2>
+            <p className="truncate font-sans text-title-md text-berry">
+              {session.place_name}
+            </p>
           </div>
 
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -99,7 +116,9 @@ export function ActiveSessionCard({
 
         <div className="flex flex-col gap-gutter-sm rounded-md bg-canvas p-3 lg:p-4">
           <div className="flex items-center justify-between gap-gutter-sm">
-            <span className="truncate font-sans text-label-lg text-ink">{vehicleName}</span>
+            <span className="truncate font-sans text-label-lg text-ink">
+              {vehicleName}
+            </span>
             <span className="shrink-0 font-mono text-mono-md tabular-nums text-ink-variant">
               {vehicle?.plate ?? "—"}
             </span>

@@ -70,7 +70,7 @@ export function EditProfileDialog({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-canvas text-ink-variant hover:bg-pale"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-canvas text-ink-variant hover:bg-pale"
               >
                 <Icon name="close" className="h-[18px] w-[18px]" />
               </button>
@@ -136,7 +136,7 @@ export function EditProfileDialog({
 
             <div className="flex items-center justify-end gap-gutter-sm pt-gutter-sm">
               {state.ok ? (
-                <span className="mr-auto inline-flex items-center gap-1 font-sans text-label-sm text-success">
+                <span className="mr-auto inline-flex items-center gap-1 font-sans text-label-sm text-success-strong">
                   <Icon name="check-circle" className="h-4 w-4" />
                   Saved
                 </span>

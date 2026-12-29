@@ -15,7 +15,9 @@ export function ResetPasswordForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
-      {state?.error ? <FormNotice tone="error">{state.error}</FormNotice> : null}
+      {state?.error ? (
+        <FormNotice tone="error">{state.error}</FormNotice>
+      ) : null}
 
       <PasswordField
         id="password"

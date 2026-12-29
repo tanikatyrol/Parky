@@ -1,6 +1,10 @@
 import { AuthScreen } from "@/components/auth/AuthScreen";
 
-export const metadata = { title: "Sign in" };
+export const metadata = {
+  title: "Sign in",
+  description:
+    "Sign in to PARKY to see your garage, parking sessions and saved spots.",
+};
 
 export default async function SignInPage({
   searchParams,

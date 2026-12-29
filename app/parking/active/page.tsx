@@ -8,6 +8,8 @@ import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Find My Car",
+  description: "Jump straight to the parking session that is still running.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
@@ -58,7 +60,8 @@ export default async function ActiveParkingPage() {
               You&rsquo;re not parked anywhere right now
             </h2>
             <p className="font-sans text-body-md text-ink-variant">
-              Save your next spot and PARKY will remember the floor, zone and bay for you.
+              Save your next spot and PARKY will remember the floor, zone and
+              bay for you.
             </p>
           </div>
           <Link

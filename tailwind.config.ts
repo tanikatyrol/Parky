@@ -30,26 +30,56 @@ const config: Config = {
         outline: "#85818A",
         line: "#F2D6E0",
         success: "#36B87A",
+        "success-strong": "#1B7A4E",
         warning: "#FFB45C",
         error: "#BA1A1A",
       },
       fontFamily: {
         display: ["Poppins", "ui-sans-serif", "system-ui", "sans-serif"],
         sans: ["Plus Jakarta Sans", "ui-sans-serif", "system-ui", "sans-serif"],
-        mono: ["Spline Sans Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+        mono: [
+          "Spline Sans Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "monospace",
+        ],
       },
       fontSize: {
-        "display-lg": ["36px", { lineHeight: "42px", letterSpacing: "-0.5px", fontWeight: "700" }],
-        "display-lg-mobile": ["28px", { lineHeight: "34px", letterSpacing: "-0.4px", fontWeight: "700" }],
-        "headline-lg": ["26px", { lineHeight: "32px", letterSpacing: "-0.3px", fontWeight: "700" }],
-        "headline-lg-mobile": ["22px", { lineHeight: "28px", letterSpacing: "-0.2px", fontWeight: "700" }],
-        "headline-md": ["18px", { lineHeight: "24px", letterSpacing: "-0.1px", fontWeight: "600" }],
+        "display-lg": [
+          "36px",
+          { lineHeight: "42px", letterSpacing: "-0.5px", fontWeight: "700" },
+        ],
+        "display-lg-mobile": [
+          "28px",
+          { lineHeight: "34px", letterSpacing: "-0.4px", fontWeight: "700" },
+        ],
+        "headline-lg": [
+          "26px",
+          { lineHeight: "32px", letterSpacing: "-0.3px", fontWeight: "700" },
+        ],
+        "headline-lg-mobile": [
+          "22px",
+          { lineHeight: "28px", letterSpacing: "-0.2px", fontWeight: "700" },
+        ],
+        "headline-md": [
+          "18px",
+          { lineHeight: "24px", letterSpacing: "-0.1px", fontWeight: "600" },
+        ],
         "title-md": ["16px", { lineHeight: "22px", fontWeight: "700" }],
         "body-lg": ["15px", { lineHeight: "22px", fontWeight: "400" }],
         "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-        "label-lg": ["14px", { lineHeight: "18px", letterSpacing: "0.1px", fontWeight: "600" }],
-        "label-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.2px", fontWeight: "600" }],
-        "mono-md": ["13px", { lineHeight: "18px", letterSpacing: "0.3px", fontWeight: "600" }],
+        "label-lg": [
+          "14px",
+          { lineHeight: "18px", letterSpacing: "0.1px", fontWeight: "600" },
+        ],
+        "label-sm": [
+          "12px",
+          { lineHeight: "16px", letterSpacing: "0.2px", fontWeight: "600" },
+        ],
+        "mono-md": [
+          "13px",
+          { lineHeight: "18px", letterSpacing: "0.3px", fontWeight: "600" },
+        ],
       },
       spacing: {
         "gutter-xs": "4px",

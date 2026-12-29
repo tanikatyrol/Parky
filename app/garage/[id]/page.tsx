@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
-import { VehicleDetailsView, type HistoryRow } from "@/components/garage/VehicleDetailsView";
+import {
+  VehicleDetailsView,
+  type HistoryRow,
+} from "@/components/garage/VehicleDetailsView";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import type { Vehicle } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Vehicle Details",
+  description: "This vehicle's profile, plate and recent parking sessions.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
@@ -34,7 +39,9 @@ export default async function VehicleDetailsPage({
   const [historyResult, countResult] = await Promise.all([
     supabase
       .from("parking_sessions")
-      .select("id, place_name, address, floor_level, note, bay_code, started_at, ended_at")
+      .select(
+        "id, place_name, address, floor_level, note, bay_code, started_at, ended_at",
+      )
       .eq("vehicle_id", vehicle.id)
       .order("started_at", { ascending: false })
       .limit(3),
@@ -49,7 +56,11 @@ export default async function VehicleDetailsPage({
 
   return (
     <AppShell user={shellUser}>
-      <VehicleDetailsView vehicle={vehicle} history={history} totalSessions={totalSessions} />
+      <VehicleDetailsView
+        vehicle={vehicle}
+        history={history}
+        totalSessions={totalSessions}
+      />
     </AppShell>
   );
 }

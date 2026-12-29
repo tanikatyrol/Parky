@@ -24,7 +24,9 @@ export function AppShell({
     <div className="min-h-dvh bg-canvas lg:flex">
       <SideNav user={user} />
 
-      <main className={`min-w-0 flex-1 lg:pb-10 ${showNav ? "pb-28" : "pb-gutter-xl"}`}>
+      <main
+        className={`min-w-0 flex-1 lg:pb-10 ${showNav ? "pb-28" : "pb-gutter-xl"}`}
+      >
         <div className="mx-auto w-full max-w-md px-page-margin pt-gutter-lg lg:max-w-5xl lg:px-8 lg:pt-8">
           {children}
         </div>

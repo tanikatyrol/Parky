@@ -9,6 +9,7 @@ import type { ParkingSession, Vehicle } from "@/lib/types";
 export const metadata: Metadata = {
   title: "Find My Car",
   description: "PARKY remembers exactly where you left it.",
+  robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";

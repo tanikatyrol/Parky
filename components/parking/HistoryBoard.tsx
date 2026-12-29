@@ -34,7 +34,10 @@ export function HistoryBoard({
       { key: "all", label: "All" },
       { key: "active", label: "Active" },
       { key: "completed", label: "Completed" },
-      ...vehicles.map((vehicle) => ({ key: vehicle.key, label: vehicle.label })),
+      ...vehicles.map((vehicle) => ({
+        key: vehicle.key,
+        label: vehicle.label,
+      })),
     ],
     [vehicles],
   );
@@ -47,10 +50,15 @@ export function HistoryBoard({
   });
 
   return (
-    <section aria-label="Parking history" className="flex flex-col gap-gutter-md">
+    <section
+      aria-label="Parking history"
+      className="flex flex-col gap-gutter-md"
+    >
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm">
-          <h2 className="font-display text-headline-md text-ink">Parking History</h2>
+          <h2 className="font-display text-headline-md text-ink">
+            Parking History
+          </h2>
           <span
             className="font-sans text-label-sm tabular-nums text-ink-variant lg:rounded-full lg:bg-pale lg:px-2.5 lg:py-0.5 lg:text-berry"
             aria-live="polite"
@@ -119,10 +127,14 @@ export function HistoryBoard({
 
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex items-center justify-between gap-gutter-xs">
-                  <span className="truncate font-sans text-title-md text-ink">{item.place}</span>
+                  <span className="truncate font-sans text-title-md text-ink">
+                    {item.place}
+                  </span>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 font-sans text-label-sm lg:px-2.5 ${
-                      item.isActive ? "bg-success text-ink" : "bg-pale text-berry"
+                      item.isActive
+                        ? "bg-success text-ink"
+                        : "bg-pale text-berry"
                     }`}
                   >
                     {item.isActive ? "Active" : "Completed"}

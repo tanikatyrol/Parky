@@ -67,7 +67,7 @@ function MenuRow({
           </span>
         ) : null}
         {soon ? (
-          <span className="rounded-full bg-canvas px-2 py-0.5 font-sans text-label-sm text-ink-secondary">
+          <span className="rounded-full bg-canvas px-2 py-0.5 font-sans text-label-sm text-ink-variant">
             Soon
           </span>
         ) : null}

@@ -47,7 +47,12 @@ const steps: Step[] = [
 
 function ArrowForward({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
       <path
         d="M4.5 12h14m-5.5-6 6 6-6 6"
         stroke="currentColor"
@@ -83,7 +88,9 @@ export function OnboardingShowcase() {
               <ParkyMark className="h-5 w-5" />
             </span>
             <Link href="/" aria-label="PARKY home">
-              <span className="font-display text-headline-md text-ink">PARKY</span>
+              <span className="font-display text-headline-md text-ink">
+                PARKY
+              </span>
             </Link>
           </div>
           <Link
@@ -94,7 +101,11 @@ export function OnboardingShowcase() {
           </Link>
         </header>
 
-        <main className="my-auto flex flex-col items-center gap-gutter-lg text-center">
+        <main
+          id="onboarding-step-panel-mobile"
+          role="tabpanel"
+          className="my-auto flex flex-col items-center gap-gutter-lg text-center"
+        >
           <div className="flex aspect-square w-full max-w-[300px] items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-md shadow-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -112,11 +123,13 @@ export function OnboardingShowcase() {
             <h1 className="font-display text-display-lg-mobile text-ink text-balance">
               {step.title}
             </h1>
-            <p className="font-sans text-body-lg text-ink-variant text-pretty">{step.copy}</p>
+            <p className="font-sans text-body-lg text-ink-variant text-pretty">
+              {step.copy}
+            </p>
           </div>
 
           <div
-            className="flex items-center justify-center gap-gutter-sm"
+            className="flex items-center justify-center"
             role="tablist"
             aria-label="Onboarding steps"
           >
@@ -128,14 +141,19 @@ export function OnboardingShowcase() {
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  aria-controls="onboarding-step-panel-mobile"
                   aria-label={`Step ${item.id + 1}`}
                   onClick={() => setCurrent(item.id)}
-                  className={`transition-colors duration-[120ms] ease-out ${
-                    active
-                      ? "h-2.5 w-7 rounded-full bg-berry"
-                      : "h-2.5 w-2.5 rounded-full bg-pale-high"
-                  }`}
-                />
+                  className="flex h-11 min-w-11 items-center justify-center px-2"
+                >
+                  <span
+                    className={`block transition-colors duration-[120ms] ease-out ${
+                      active
+                        ? "h-2.5 w-7 rounded-full bg-berry"
+                        : "h-2.5 w-2.5 rounded-full bg-pale-high"
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>
@@ -169,12 +187,18 @@ export function OnboardingShowcase() {
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between gap-gutter-lg px-gutter-lg py-gutter-lg lg:px-gutter-xl">
           {/* Top brand & auth bar */}
           <header className="flex items-center justify-between gap-gutter-md">
-            <Link href="/" className="flex shrink-0 items-center gap-gutter-sm" aria-label="PARKY home">
+            <Link
+              href="/"
+              className="flex shrink-0 items-center gap-gutter-sm"
+              aria-label="PARKY home"
+            >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-pale text-berry shadow-card">
                 <ParkyMark className="h-[22px] w-[22px]" />
               </span>
               <span className="flex flex-col">
-                <span className="font-display text-headline-md text-ink">PARKY</span>
+                <span className="font-display text-headline-md text-ink">
+                  PARKY
+                </span>
                 <span className="font-sans text-label-sm text-ink-variant">
                   Your little parking buddy
                 </span>
@@ -198,7 +222,11 @@ export function OnboardingShowcase() {
           </header>
 
           {/* Main split showcase */}
-          <main className="my-auto grid grid-cols-1 items-center gap-gutter-xl lg:grid-cols-12">
+          <main
+            id="onboarding-step-panel-desktop"
+            role="tabpanel"
+            className="my-auto grid grid-cols-1 items-center gap-gutter-xl lg:grid-cols-12"
+          >
             {/* Mascot illustration card */}
             <div className="flex items-center justify-center lg:col-span-6">
               <div className="flex aspect-square w-full max-w-md items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-lg shadow-ambient">
@@ -221,8 +249,12 @@ export function OnboardingShowcase() {
               </span>
 
               <div className="flex flex-col gap-gutter-sm">
-                <h1 className="font-display text-display-lg text-ink text-balance">{step.title}</h1>
-                <p className="font-sans text-body-lg text-ink-variant text-pretty">{step.copy}</p>
+                <h1 className="font-display text-display-lg text-ink text-balance">
+                  {step.title}
+                </h1>
+                <p className="font-sans text-body-lg text-ink-variant text-pretty">
+                  {step.copy}
+                </p>
               </div>
 
               {/* Step selector pills */}
@@ -239,6 +271,7 @@ export function OnboardingShowcase() {
                       type="button"
                       role="tab"
                       aria-selected={active}
+                      aria-controls="onboarding-step-panel-desktop"
                       onClick={() => setCurrent(item.id)}
                       className={`rounded-lg bg-surface p-3 text-left transition-colors duration-[120ms] ${
                         active
@@ -253,7 +286,9 @@ export function OnboardingShowcase() {
                       >
                         {item.label}
                       </span>
-                      <span className="block font-sans text-title-md text-ink">{item.nav}</span>
+                      <span className="block font-sans text-title-md text-ink">
+                        {item.nav}
+                      </span>
                     </button>
                   );
                 })}
@@ -272,7 +307,10 @@ export function OnboardingShowcase() {
 
                 <p className="font-sans text-body-md text-ink-variant">
                   Already have an account?{" "}
-                  <Link href="/sign-in" className="font-sans text-label-lg text-berry hover:underline">
+                  <Link
+                    href="/sign-in"
+                    className="font-sans text-label-lg text-berry hover:underline"
+                  >
                     Log in
                   </Link>
                 </p>
@@ -281,7 +319,9 @@ export function OnboardingShowcase() {
           </main>
 
           <footer className="flex items-center justify-between border-t border-line pt-gutter-md text-ink-variant">
-            <span className="font-sans text-label-sm">PARKY — Your little parking buddy</span>
+            <span className="font-sans text-label-sm">
+              PARKY — Your little parking buddy
+            </span>
             <span className="hidden font-sans text-label-sm sm:inline">
               My Garage • Save Parking • Find My Car
             </span>
