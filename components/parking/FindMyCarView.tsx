@@ -378,7 +378,7 @@ export function FindMyCarView({
               </p>
             </div>
 
-            <form action={endParkingSession.bind(null, session.id)} className="w-full">
+            <form action={endParkingSession.bind(null, session.id, "home")} className="w-full">
               <button
                 type="submit"
                 className="press inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"

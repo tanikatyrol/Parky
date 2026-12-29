@@ -124,8 +124,14 @@ export async function saveParkingSpot(
   redirect("/home");
 }
 
-/** Marks a parking session as finished once the driver is back at the car. */
-export async function endParkingSession(sessionId: string): Promise<void> {
+/**
+ * Marks a parking session as finished once the driver is back at the car.
+ * `destination` decides where the driver lands afterwards.
+ */
+export async function endParkingSession(
+  sessionId: string,
+  destination: "home" | "history" = "home",
+): Promise<void> {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in?next=/home");
 
@@ -142,5 +148,29 @@ export async function endParkingSession(sessionId: string): Promise<void> {
   revalidatePath("/home");
   revalidatePath("/history");
   revalidatePath("/garage");
-  redirect("/home");
+
+  redirect(destination === "history" ? `/history?ended=${sessionId}` : "/home");
+}
+
+/** Re-opens a session that was ended by mistake in the last ten minutes. */
+export async function undoEndParkingSession(sessionId: string): Promise<void> {
+  const user = await getSessionUser();
+  if (!user) redirect("/sign-in?next=/history");
+
+  const supabase = await createClient();
+  const cutoff = new Date(Date.now() - 10 * 60_000).toISOString();
+
+  const { error } = await supabase
+    .from("parking_sessions")
+    .update({ ended_at: null })
+    .eq("id", sessionId)
+    .eq("user_id", user.id)
+    .gte("ended_at", cutoff);
+
+  if (error) redirect("/history?error=undo");
+
+  revalidatePath("/home");
+  revalidatePath("/history");
+  revalidatePath("/garage");
+  redirect("/history");
 }
