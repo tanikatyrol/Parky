@@ -12,6 +12,9 @@ export type IconName =
   | "plus"
   | "check"
   | "clock"
+  | "eye"
+  | "edit"
+  | "trash"
   | "sparkle";
 
 const paths: Record<IconName, React.ReactNode> = {
@@ -64,6 +67,24 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <circle cx="12" cy="12" r="8.4" />
       <path d="M12 7.6V12l3 1.9" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.6 12S6 6.2 12 6.2 21.4 12 21.4 12 18 17.8 12 17.8 2.6 12 2.6 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M4.5 19.5h4l10-10a2.1 2.1 0 0 0-3-3l-10 10v3Z" />
+      <path d="m14.5 7.5 2 2" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4.8 7.2h14.4M9.6 7.2V5.4h4.8v1.8M6.6 7.2l.9 11.2a1.8 1.8 0 0 0 1.8 1.6h5.4a1.8 1.8 0 0 0 1.8-1.6l.9-11.2" />
+      <path d="M10.4 10.8v5.4M13.6 10.8v5.4" />
     </>
   ),
   sparkle: (

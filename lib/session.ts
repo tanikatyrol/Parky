@@ -2,11 +2,13 @@ import { redirect } from "next/navigation";
 import type { ShellUser } from "@/components/layout/AppShell";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 
+export type AppSession = { user: { id: string; email?: string }; shellUser: ShellUser };
+
 /**
- * Resolves the signed-in user for app pages, redirecting to sign-in when the
- * session is missing. Returns the display fields the app shell needs.
+ * Resolves the signed-in user (and the display fields the app shell needs) for
+ * app pages, redirecting to sign-in when the session is missing.
  */
-export async function requireShellUser(nextPath = "/home"): Promise<ShellUser> {
+export async function requireSession(nextPath = "/home"): Promise<AppSession> {
   const user = await getSessionUser();
 
   if (!user) {
@@ -24,8 +26,17 @@ export async function requireShellUser(nextPath = "/home"): Promise<ShellUser> {
   const email = user.email ?? "";
 
   return {
-    name: profile?.full_name?.trim() || email.split("@")[0] || "PARKY driver",
-    email,
-    avatarUrl: profile?.avatar_url ?? null,
+    user: { id: user.id, email: user.email },
+    shellUser: {
+      name: profile?.full_name?.trim() || email.split("@")[0] || "PARKY driver",
+      email,
+      avatarUrl: profile?.avatar_url ?? null,
+    },
   };
+}
+
+/** Same as {@link requireSession} but returns only the shell display fields. */
+export async function requireShellUser(nextPath = "/home"): Promise<ShellUser> {
+  const { shellUser } = await requireSession(nextPath);
+  return shellUser;
 }

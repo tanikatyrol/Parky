@@ -1,5 +1,5 @@
 const TIME_ZONE = "Asia/Kuala_Lumpur";
-const LOCALE = "en-MY";
+const LOCALE = "en-US";
 
 function dayKey(date: Date) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -82,4 +82,47 @@ export function initialsOf(fullName?: string | null, email?: string | null) {
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
   return initials || "P";
+}
+
+const TYPE_LABELS: Record<string, string> = {
+  car: "Car",
+  suv: "SUV",
+  motorcycle: "Motorcycle",
+  van: "Van",
+  ev: "EV",
+  other: "Other",
+};
+
+/** "suv" → "SUV"; unknown values fall back to the raw string. */
+export function vehicleTypeLabel(type: string | null | undefined) {
+  if (!type) return "";
+  return TYPE_LABELS[type] ?? type;
+}
+
+const COLOUR_HEX: Record<string, string> = {
+  white: "#FFFFFF",
+  "pearl white": "#F7F5F4",
+  black: "#29252B",
+  silver: "#C7C4C9",
+  "metallic silver": "#B9BCC0",
+  grey: "#8C8890",
+  gray: "#8C8890",
+  red: "#D93A4A",
+  blue: "#2F6BEA",
+  "zone blue": "#2F6BEA",
+  navy: "#1D2E5A",
+  green: "#2E9E68",
+  yellow: "#F2C744",
+  orange: "#F07C3C",
+  pink: "#F45B91",
+  brown: "#7B5541",
+  beige: "#E4D6C3",
+  maroon: "#7A1F33",
+  gold: "#C9A44C",
+};
+
+/** Best-effort swatch colour for a free-text vehicle colour. */
+export function colourToHex(colour: string | null | undefined) {
+  if (!colour) return "#FFD9E1";
+  return COLOUR_HEX[colour.trim().toLowerCase()] ?? "#FFD9E1";
 }
