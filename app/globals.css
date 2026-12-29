@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --page-margin: 20px;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Focus ring shared by every interactive element */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #b0245d;
+    outline-offset: 2px;
+    border-radius: inherit;
+  }
+
+  ::selection {
+    background: #ffd9e1;
+    color: #29252b;
+  }
+}
+
+@layer components {
+  .press {
+    @apply transition-transform duration-[120ms] ease-out active:scale-95;
+  }
+
+  .card-base {
+    @apply rounded-xl bg-surface shadow-soft;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-md font-sans text-label-lg font-semibold transition-colors duration-[120ms] ease-out disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-berry text-white hover:bg-berry-600 active:bg-berry-700 disabled:bg-line disabled:text-ink-secondary;
+  }
+
+  .btn-pink {
+    @apply btn bg-pink text-white hover:bg-pink/90 disabled:bg-line disabled:text-ink-secondary;
+  }
+
+  .btn-secondary {
+    @apply btn bg-pale text-ink hover:bg-pale-high disabled:opacity-60;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-berry hover:bg-pale disabled:opacity-60;
+  }
+
+  .btn-outline {
+    @apply btn border border-line bg-surface text-ink hover:bg-canvas disabled:opacity-60;
+  }
+
+  .field {
+    @apply w-full rounded-md border border-line bg-surface px-4 py-3 font-sans text-body-lg text-ink placeholder:text-ink-secondary/70 focus:border-pink focus:outline-none focus:ring-2 focus:ring-pink/25;
+  }
+
+  .field-label {
+    @apply mb-1.5 block font-sans text-label-lg text-ink-variant;
+  }
+
+  .mono {
+    @apply font-mono tabular-nums;
+  }
+}
+
+/* Prevent horizontal scroll from decorative mascot art */
+html,
+body {
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

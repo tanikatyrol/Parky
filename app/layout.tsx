@@ -1,0 +1,45 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/spline-sans-mono/600.css";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: {
+    default: "PARKY — Your little parking buddy",
+    template: "%s · PARKY",
+  },
+  description:
+    "PARKY remembers where you parked. Save your parking spot, keep track of your vehicles in My Garage, and find your car again in seconds.",
+  applicationName: "PARKY",
+  openGraph: {
+    title: "PARKY — Your little parking buddy",
+    description:
+      "Save your parking spot, keep track of your vehicles in My Garage, and find your car again in seconds.",
+    type: "website",
+  },
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#FFF1F6",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
