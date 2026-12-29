@@ -11,7 +11,9 @@ import "@fontsource/spline-sans-mono/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  ),
   title: {
     default: "PARKY — Your little parking buddy",
     template: "%s · PARKY",
@@ -24,9 +26,16 @@ export const metadata: Metadata = {
     description:
       "Save your parking spot, keep track of your vehicles in My Garage, and find your car again in seconds.",
     type: "website",
+    images: [
+      { url: "/og-image.png", width: 1200, height: 630, alt: "PARKY logo" },
+    ],
   },
-  icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  twitter: {
+    card: "summary_large_image",
+    title: "PARKY — Your little parking buddy",
+    description:
+      "Save your parking spot, keep track of your vehicles in My Garage, and find your car again in seconds.",
+    images: ["/og-image.png"],
   },
 };
 
@@ -36,7 +45,11 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en">
       <body>{children}</body>

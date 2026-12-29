@@ -6,7 +6,13 @@ import { Logo } from "@/components/brand/Logo";
 import { Avatar } from "@/components/layout/Avatar";
 import { Icon, type IconName } from "@/components/icons/Icon";
 
-type NavItem = { href: string; label: string; icon: IconName; match: string[]; primary?: boolean };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  match: string[];
+  primary?: boolean;
+};
 
 const items: NavItem[] = [
   { href: "/home", label: "Home", icon: "home", match: ["/home"] },
@@ -18,7 +24,12 @@ const items: NavItem[] = [
     match: ["/parking/save"],
     primary: true,
   },
-  { href: "/history", label: "My Parking", icon: "history", match: ["/history"] },
+  {
+    href: "/history",
+    label: "My Parking",
+    icon: "history",
+    match: ["/history"],
+  },
   { href: "/account", label: "Profile", icon: "person", match: ["/account"] },
 ];
 
@@ -35,7 +46,7 @@ export function SideNav({
       className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col justify-between gap-gutter-lg border-r border-line bg-surface p-gutter-lg lg:flex"
     >
       <div className="flex flex-col gap-gutter-lg">
-        <Logo size="md" />
+        <Logo size="md" href="/home" />
 
         <nav aria-label="Primary">
           <ul className="flex flex-col gap-gutter-xs">
@@ -71,7 +82,13 @@ export function SideNav({
         href="/account"
         className="flex items-center gap-gutter-sm rounded-lg bg-canvas p-3 transition-colors hover:bg-pale"
       >
-        <Avatar src={user.avatarUrl} name={user.name} email={user.email} className="h-10 w-10" textClassName="text-[13px]" />
+        <Avatar
+          src={user.avatarUrl}
+          name={user.name}
+          email={user.email}
+          className="h-10 w-10"
+          textClassName="text-[13px]"
+        />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-sans text-title-md font-bold text-ink">
             {user.name}
