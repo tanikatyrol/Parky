@@ -41,6 +41,7 @@ The sandbox cannot reach Supabase (egress blocked), so verification is build + s
 9. **Metadata** — descriptions added to the 7 pages that lacked them; `robots: { index: false }` on all signed-in screens (onboarding stays indexable).
 10. **Missing states** — added a branded `app/not-found.tsx` and `app/error.tsx`; previously a wrong URL or a runtime error showed Next's unstyled defaults.
 11. **Page weight** — the three mascot illustrations were 1536² PNGs at ~3 MB each while never displaying above 176px. Re-encoded at 512² with stripping: **8.5 MB → 848 KB**.
+12. **The Edit Vehicle screen was a "Coming soon" stub** while five edit entry points led to it. Built it from the Add Vehicle form in edit mode (prefilled fields, existing or replacement photo, `updateVehicle` server action, cancel returns to the vehicle) and deleted the now-unused `ComingSoon` component.
 
 ## Verified clean (no change needed)
 
@@ -53,9 +54,8 @@ The sandbox cannot reach Supabase (egress blocked), so verification is build + s
 
 ## Open items (not fixed — need a decision or a spec)
 
-1. **`/garage/[id]/edit` is still a "Coming soon" stub** — five edit entry points (garage card, vehicle card menu, vehicle details) land there. No spec was uploaded; the natural build is Add Vehicle's form in edit mode.
-2. **Five Profile rows are marked "Soon"** — Saved Locations, Favourites, Account Settings, Privacy & Security, Help & Support.
-3. **Nearby parking availability is curated demo data** (`lib/data/nearby.ts`), not a live feed; the map is the spec's stylised grid, not a tile service.
-4. **Google / Apple sign-in is not connected** — Supabase providers aren't configured; the buttons explain that instead of pretending.
-5. **`NEXT_PUBLIC_SITE_URL` must be set for production.** It drives `metadataBase` (share images) and the auth email redirect URLs; it currently defaults to `http://localhost:3000`.
-6. **Two `<main>`/`<h1>` per page is expected** on screens with separate mobile and desktop layouts — only one is ever displayed, and `display:none` removes the other from the accessibility tree and tab order.
+1. **Five Profile rows are marked "Soon"** — Saved Locations, Favourites, Account Settings, Privacy & Security, Help & Support.
+2. **Nearby parking availability is curated demo data** (`lib/data/nearby.ts`), not a live feed; the map is the spec's stylised grid, not a tile service.
+3. **Google / Apple sign-in is not connected** — Supabase providers aren't configured; the buttons explain that instead of pretending.
+4. **`NEXT_PUBLIC_SITE_URL` must be set for production.** It drives `metadataBase` (share images) and the auth email redirect URLs; it currently defaults to `http://localhost:3000`.
+5. **Two `<main>`/`<h1>` per page is expected** on screens with separate mobile and desktop layouts — only one is ever displayed, and `display:none` removes the other from the accessibility tree and tab order.
