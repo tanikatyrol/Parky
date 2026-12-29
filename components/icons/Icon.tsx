@@ -32,7 +32,10 @@ export type IconName =
   | "eye"
   | "edit"
   | "trash"
-  | "sparkle";
+  | "sparkle"
+  | "globe"
+  | "smartphone"
+  | "eye-off";
 
 const paths: Record<IconName, React.ReactNode> = {
   home: (
@@ -182,6 +185,27 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <path d="M4.8 7.2h14.4M9.6 7.2V5.4h4.8v1.8M6.6 7.2l.9 11.2a1.8 1.8 0 0 0 1.8 1.6h5.4a1.8 1.8 0 0 0 1.8-1.6l.9-11.2" />
       <path d="M10.4 10.8v5.4M13.6 10.8v5.4" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="M3.6 12h16.8" />
+      <path d="M12 3.6c2.2 2.3 3.4 5.3 3.4 8.4s-1.2 6.1-3.4 8.4c-2.2-2.3-3.4-5.3-3.4-8.4S9.8 5.9 12 3.6Z" />
+    </>
+  ),
+  smartphone: (
+    <>
+      <rect x="7" y="2.8" width="10" height="18.4" rx="2.2" />
+      <path d="M10.8 5.6h2.4" />
+      <path d="M11.2 18.4h1.6" />
+    </>
+  ),
+  "eye-off": (
+    <>
+      <path d="M4 4.4 20 20" />
+      <path d="M9.6 9.7a3.2 3.2 0 0 0 4.4 4.4" />
+      <path d="M6.3 7.1C4.4 8.5 3.1 10.2 2.6 12c1.5 3.6 5.2 6.2 9.4 6.2 1.7 0 3.3-.5 4.7-1.3M17.6 15.6c1.4-1 2.5-2.2 3-3.6-1.5-3.6-5.2-6.2-9.4-6.2-.7 0-1.5.1-2.2.3" />
     </>
   ),
   sparkle: (
