@@ -3,7 +3,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
-const PROTECTED = ["/home", "/garage", "/parking", "/account"];
+const PROTECTED = ["/home", "/garage", "/history", "/parking", "/account"];
 const AUTH_ROUTES = ["/sign-in", "/sign-up", "/forgot-password"];
 
 export async function middleware(request: NextRequest) {

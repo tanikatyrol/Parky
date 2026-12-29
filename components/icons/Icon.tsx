@@ -1,0 +1,93 @@
+import type { SVGProps } from "react";
+
+export type IconName =
+  | "home"
+  | "car"
+  | "pin"
+  | "bell"
+  | "history"
+  | "person"
+  | "add-location"
+  | "arrow-right"
+  | "plus"
+  | "check"
+  | "clock"
+  | "sparkle";
+
+const paths: Record<IconName, React.ReactNode> = {
+  home: (
+    <path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.5Z" />
+  ),
+  car: (
+    <>
+      <path d="M4.5 16.5v-5.2l2.2-4.2A2 2 0 0 1 8.5 6h7a2 2 0 0 1 1.8 1.1l2.2 4.2v5.2" />
+      <path d="M4.5 11.9h15" />
+      <path d="M7.5 16.5h-1m10 0h1" />
+      <circle cx="7.6" cy="16.6" r="1.4" />
+      <circle cx="16.4" cy="16.6" r="1.4" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s6.6-5.3 6.6-10.6A6.6 6.6 0 0 0 5.4 10.4C5.4 15.7 12 21 12 21Z" />
+      <circle cx="12" cy="10.2" r="2.4" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M18 15.6V11a6 6 0 1 0-12 0v4.6L4.4 18.2h15.2L18 15.6Z" />
+      <path d="M9.6 18.2a2.4 2.4 0 0 0 4.8 0" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M12 21a9 9 0 1 1 9-9 9 9 0 0 1-9 9Z" />
+      <path d="M12 7.4V12l3.1 2" />
+    </>
+  ),
+  person: (
+    <>
+      <circle cx="12" cy="9" r="3.2" />
+      <path d="M5 20c1.2-3.2 4-5 7-5s5.8 1.8 7 5" />
+    </>
+  ),
+  "add-location": (
+    <>
+      <path d="M12 21s6.6-5.3 6.6-10.6A6.6 6.6 0 0 0 5.4 10.4C5.4 15.7 12 21 12 21Z" />
+      <path d="M12 7.6v5.2M9.4 10.2h5.2" />
+    </>
+  ),
+  "arrow-right": <path d="M4.5 12h14m-5.5-6 6 6-6 6" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  check: <path d="m5 12.4 4.6 4.6L19 7.6" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="M12 7.6V12l3 1.9" />
+    </>
+  ),
+  sparkle: (
+    <>
+      <path d="M12 4.5 13.5 9l4.5 1.5L13.5 12 12 16.5 10.5 12 6 10.5 10.5 9 12 4.5Z" />
+      <path d="M18 16.2 18.7 18l1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
+    </>
+  ),
+};
+
+export function Icon({
+  name,
+  className = "h-5 w-5",
+  strokeWidth = 1.8,
+  ...rest
+}: { name: IconName; className?: string; strokeWidth?: number } & Omit<
+  SVGProps<SVGSVGElement>,
+  "name" | "strokeWidth"
+>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className} {...rest}>
+      <g stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+        {paths[name]}
+      </g>
+    </svg>
+  );
+}
