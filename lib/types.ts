@@ -43,10 +43,10 @@ export type Profile = {
   phone: string | null;
   avatar_url: string | null;
   home_city: string | null;
+  notifications_enabled: boolean;
 };
 
 export type ActionResult<T = undefined> =
-  | { ok: true; data?: T }
-  | { ok: false; error: string };
+  { ok: true; data?: T } | { ok: false; error: string };
 
 export type Db = SupabaseClient;

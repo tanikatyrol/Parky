@@ -12,6 +12,13 @@ export type IconName =
   | "plus"
   | "check"
   | "clock"
+  | "chevron-right"
+  | "bookmark"
+  | "heart"
+  | "shield"
+  | "logout"
+  | "settings"
+  | "help"
   | "directions"
   | "images"
   | "close"
@@ -80,6 +87,38 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  "chevron-right": <path d="m9.5 5.5 6.5 6.5-6.5 6.5" />,
+  bookmark: (
+    <path d="M6.6 4.5h10.8a1.2 1.2 0 0 1 1.2 1.2v14.1l-6.6-4.2-6.6 4.2V5.7a1.2 1.2 0 0 1 1.2-1.2Z" />
+  ),
+  heart: (
+    <path d="M12 20S3.8 15.4 3.8 9.9A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 8.2 2.3C20.2 15.4 12 20 12 20Z" />
+  ),
+  shield: (
+    <>
+      <path d="M12 3.4 19 6v5.4c0 4.2-2.9 7.6-7 9.2-4.1-1.6-7-5-7-9.2V6l7-2.6Z" />
+      <path d="m9.2 11.8 2 2 3.6-3.8" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M14.4 4.6H6.6a1.6 1.6 0 0 0-1.6 1.6v11.6a1.6 1.6 0 0 0 1.6 1.6h7.8" />
+      <path d="M15.4 12h5.2m-3-3 3 3-3 3" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="2.8" />
+      <path d="M12 3.6v2M12 18.4v2M4.6 12h2M17.4 12h2M6.8 6.8l1.4 1.4M15.8 15.8l1.4 1.4M17.2 6.8l-1.4 1.4M8.2 15.8l-1.4 1.4" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="M9.8 9.4a2.3 2.3 0 1 1 3.1 2.2c-.6.3-.9.8-.9 1.5v.4" />
+      <path d="M12 16.6h.01" />
+    </>
+  ),
   directions: (
     <>
       <path d="M12 3.4 20.6 12 12 20.6 3.4 12 12 3.4Z" />
@@ -163,8 +202,19 @@ export function Icon({
   "name" | "strokeWidth"
 >) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className} {...rest}>
-      <g stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      {...rest}
+    >
+      <g
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         {paths[name]}
       </g>
     </svg>
