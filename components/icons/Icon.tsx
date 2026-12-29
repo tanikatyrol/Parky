@@ -12,6 +12,11 @@ export type IconName =
   | "plus"
   | "check"
   | "clock"
+  | "close"
+  | "search"
+  | "locate"
+  | "circle"
+  | "check-circle"
   | "camera"
   | "upload"
   | "arrow-left"
@@ -70,6 +75,27 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <circle cx="12" cy="12" r="8.4" />
       <path d="M12 7.6V12l3 1.9" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.4" />
+      <path d="m15.8 15.8 3.6 3.6" />
+    </>
+  ),
+  locate: (
+    <>
+      <circle cx="12" cy="12" r="6.4" />
+      <path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6" />
+      <circle cx="12" cy="12" r="2.2" />
+    </>
+  ),
+  circle: <circle cx="12" cy="12" r="8.4" />,
+  "check-circle": (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="m8.2 12.4 2.6 2.6 5-5.4" />
     </>
   ),
   camera: (

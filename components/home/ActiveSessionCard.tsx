@@ -107,7 +107,7 @@ export function ActiveSessionCard({
 
           <dl className="grid grid-cols-3 gap-gutter-sm border-t border-line pt-2">
             <Stat label="Floor" value={session.floor_level ?? "—"} />
-            <Stat label="Zone" value={session.note?.trim() || "—"} />
+            <Stat label="Zone" value={session.zone?.trim() || "—"} />
             <Stat label="Bay" value={session.bay_code ?? "—"} mono />
           </dl>
         </div>

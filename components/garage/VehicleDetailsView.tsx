@@ -10,6 +10,7 @@ export type HistoryRow = Pick<
   | "place_name"
   | "address"
   | "floor_level"
+  | "zone"
   | "note"
   | "bay_code"
   | "started_at"
@@ -20,7 +21,7 @@ function spotLabelMobile(session: HistoryRow) {
   return (
     [
       session.floor_level ? `Level ${session.floor_level}` : null,
-      session.note?.trim() || null,
+      session.zone?.trim() || null,
       session.bay_code,
     ]
       .filter(Boolean)
@@ -29,7 +30,7 @@ function spotLabelMobile(session: HistoryRow) {
 }
 
 function spotLabelDesktop(session: HistoryRow) {
-  const zone = session.note?.trim();
+  const zone = session.zone?.trim();
   const zoneLabel = zone ? (/zone/i.test(zone) ? zone : `${zone} Zone`) : null;
   const bay = session.bay_code?.trim();
   const bayLabel = bay ? (/^bay\b/i.test(bay) ? bay : `Bay ${bay}`) : null;

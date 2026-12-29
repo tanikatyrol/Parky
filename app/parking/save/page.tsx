@@ -1,15 +1,34 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/layout/ComingSoon";
+import { AppShell } from "@/components/layout/AppShell";
+import { SaveParkingFlow } from "@/components/parking/SaveParkingFlow";
+import { createClient } from "@/lib/supabase/server";
+import { requireSession } from "@/lib/session";
+import type { Vehicle } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Save My Parking" };
+export const metadata: Metadata = {
+  title: "Save My Parking",
+  description: "Remember your exact parking spot in four quick steps.",
+};
 
-export default function SaveParkingPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SaveParkingPage() {
+  const { shellUser } = await requireSession("/parking/save");
+
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("vehicles")
+    .select("*")
+    .order("is_default", { ascending: false })
+    .order("created_at", { ascending: true });
+
+  const vehicles = (data ?? []) as Vehicle[];
+
   return (
-    <ComingSoon
-      title="Save My Parking"
-      copy="Capture the floor, zone and bay in a few taps."
-      icon="add-location"
-      nextPath="/parking/save"
-    />
+    <AppShell user={shellUser} showNav={false}>
+      <div className="mx-auto flex w-full max-w-4xl flex-col">
+        <SaveParkingFlow vehicles={vehicles} />
+      </div>
+    </AppShell>
   );
 }

@@ -25,6 +25,7 @@ export type ParkingSession = {
   address: string | null;
   bay_code: string | null;
   floor_level: string | null;
+  zone: string | null;
   note: string | null;
   photo_url: string | null;
   latitude: number | null;

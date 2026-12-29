@@ -5,7 +5,7 @@ import type { ParkingSession, Vehicle } from "@/lib/types";
 
 function spotSummary(session: ParkingSession, vehicle?: Vehicle) {
   const vehicleName = vehicle?.nickname?.trim() || (vehicle ? `${vehicle.make} ${vehicle.model}` : null);
-  const spot = [session.floor_level, session.note?.trim(), session.bay_code].filter(Boolean).join(", ");
+  const spot = [session.floor_level, session.zone?.trim(), session.bay_code].filter(Boolean).join(", ");
 
   return [vehicleName, spot].filter(Boolean).join(" • ") || "Parking session";
 }
