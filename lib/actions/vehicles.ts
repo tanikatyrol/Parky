@@ -55,3 +55,94 @@ export async function deleteVehicle(vehicleId: string): Promise<void> {
   revalidatePath("/home");
   redirect("/garage");
 }
+
+export type VehicleFormState = {
+  error?: string;
+  fieldErrors?: Partial<Record<"make" | "model" | "plate" | "vehicle_type" | "photo", string>>;
+};
+
+const VEHICLE_TYPES = ["car", "suv", "motorcycle", "van", "ev", "other"] as const;
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+function text(value: FormDataEntryValue | null) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Creates a vehicle for the signed-in user and returns to My Garage. */
+export async function createVehicle(
+  _prevState: VehicleFormState,
+  formData: FormData,
+): Promise<VehicleFormState> {
+  const user = await getSessionUser();
+  if (!user) redirect("/sign-in?next=/garage/new");
+
+  const nickname = text(formData.get("nickname"));
+  const make = text(formData.get("make"));
+  const model = text(formData.get("model"));
+  const plate = text(formData.get("plate")).toUpperCase();
+  const colour = text(formData.get("colour"));
+  const requestedType = text(formData.get("vehicle_type")) || "car";
+  const vehicleType = (VEHICLE_TYPES as readonly string[]).includes(requestedType)
+    ? requestedType
+    : "car";
+
+  const fieldErrors: VehicleFormState["fieldErrors"] = {};
+  if (!make) fieldErrors.make = "Add the brand so PARKY can label your ride.";
+  if (!model) fieldErrors.model = "Add the model, e.g. Civic 2022.";
+  if (!plate) fieldErrors.plate = "Add the registration number.";
+
+  const photo = formData.get("photo");
+  const hasPhoto = photo instanceof File && photo.size > 0;
+
+  if (hasPhoto) {
+    if (!PHOTO_TYPES.includes(photo.type)) {
+      fieldErrors.photo = "Please choose a JPG, PNG, WebP or AVIF image.";
+    } else if (photo.size > MAX_PHOTO_BYTES) {
+      fieldErrors.photo = "That photo is over 5 MB — pick a smaller one.";
+    }
+  }
+
+  if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
+
+  const supabase = await createClient();
+  let photoUrl: string | null = null;
+
+  if (hasPhoto) {
+    const extension = (photo.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const path = `${user.id}/vehicles/${crypto.randomUUID()}.${extension || "jpg"}`;
+    const { error: uploadError } = await supabase.storage
+      .from("parky")
+      .upload(path, photo, { contentType: photo.type, upsert: false });
+
+    if (uploadError) {
+      return { error: "We couldn't upload that photo. You can save the vehicle without one." };
+    }
+
+    photoUrl = supabase.storage.from("parky").getPublicUrl(path).data.publicUrl;
+  }
+
+  const { count } = await supabase
+    .from("vehicles")
+    .select("id", { count: "exact", head: true });
+
+  const { error } = await supabase.from("vehicles").insert({
+    user_id: user.id,
+    nickname: nickname || null,
+    make,
+    model,
+    plate,
+    colour: colour || null,
+    vehicle_type: vehicleType,
+    photo_url: photoUrl,
+    is_default: (count ?? 0) === 0,
+  });
+
+  if (error) {
+    return { error: "We couldn't save that vehicle. Please try again." };
+  }
+
+  revalidatePath("/garage");
+  revalidatePath("/home");
+  redirect("/garage");
+}

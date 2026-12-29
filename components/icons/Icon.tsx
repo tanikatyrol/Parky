@@ -12,6 +12,9 @@ export type IconName =
   | "plus"
   | "check"
   | "clock"
+  | "camera"
+  | "upload"
+  | "arrow-left"
   | "eye"
   | "edit"
   | "trash"
@@ -69,6 +72,19 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M12 7.6V12l3 1.9" />
     </>
   ),
+  camera: (
+    <>
+      <path d="M4.4 8.6h2.9l1.3-2.1h6.8l1.3 2.1h2.9A1.6 1.6 0 0 1 21.2 10v7.4a1.6 1.6 0 0 1-1.6 1.6H4.4a1.6 1.6 0 0 1-1.6-1.6V10a1.6 1.6 0 0 1 1.6-1.4Z" />
+      <circle cx="12" cy="13.4" r="3.2" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 16.4V5.6m-4 4 4-4 4 4" />
+      <path d="M4.6 15.4v2.6a1.6 1.6 0 0 0 1.6 1.6h11.6a1.6 1.6 0 0 0 1.6-1.6v-2.6" />
+    </>
+  ),
+  "arrow-left": <path d="M19.5 12h-14m5.5-6-6 6 6 6" />,
   eye: (
     <>
       <path d="M2.6 12S6 6.2 12 6.2 21.4 12 21.4 12 18 17.8 12 17.8 2.6 12 2.6 12Z" />
