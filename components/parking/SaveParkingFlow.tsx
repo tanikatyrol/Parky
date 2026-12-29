@@ -25,14 +25,16 @@ const STEPS = [
     n: 3,
     short: "Spot Details",
     title: "Let's remember your parking spot.",
-    copyMobile: "Add your floor, zone, and bay so finding your car is effortless.",
+    copyMobile:
+      "Add your floor, zone, and bay so finding your car is effortless.",
     copyDesktop: "Record your floor, zone, and bay number.",
   },
   {
     n: 4,
     short: "Photos",
     title: "Take a quick photo!",
-    copyMobile: "Snap a picture of your parking bay or nearby signs to help you remember.",
+    copyMobile:
+      "Snap a picture of your parking bay or nearby signs to help you remember.",
     copyDesktop: "Snap a picture of your parking bay or nearby signs.",
   },
 ] as const;
@@ -43,20 +45,33 @@ const labelClass = "font-sans text-label-lg text-ink";
 
 const initialState: ParkingFormState = {};
 
-export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
+export function SaveParkingFlow({
+  vehicles,
+  initialPlace,
+}: {
+  vehicles: Vehicle[];
+  initialPlace?: string;
+}) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState(saveParkingSpot, initialState);
+  const [state, formAction, pending] = useActionState(
+    saveParkingSpot,
+    initialState,
+  );
 
   const [step, setStep] = useState(1);
   const [vehicleId, setVehicleId] = useState<string | null>(
-    vehicles.find((vehicle) => vehicle.is_default)?.id ?? vehicles[0]?.id ?? null,
+    vehicles.find((vehicle) => vehicle.is_default)?.id ??
+      vehicles[0]?.id ??
+      null,
   );
-  const [placeName, setPlaceName] = useState("");
+  const [placeName, setPlaceName] = useState(initialPlace ?? "");
   const [floor, setFloor] = useState("");
   const [zone, setZone] = useState("");
   const [bay, setBay] = useState("");
   const [note, setNote] = useState("");
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
+    null,
+  );
   const [locating, setLocating] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
 
@@ -91,21 +106,28 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
 
   const useCurrentLocation = () => {
     if (!navigator.geolocation) {
-      setStepError("This browser can't share your location. Type the facility instead.");
+      setStepError(
+        "This browser can't share your location. Type the facility instead.",
+      );
       return;
     }
 
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCoords({ lat: position.coords.latitude, lng: position.coords.longitude });
+        setCoords({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
         setPlaceName((name) => name.trim() || "My current location");
         setLocating(false);
         setStepError(null);
       },
       () => {
         setLocating(false);
-        setStepError("We couldn't read your location. Type the facility instead.");
+        setStepError(
+          "We couldn't read your location. Type the facility instead.",
+        );
       },
       { enableHighAccuracy: true, timeout: 10_000 },
     );
@@ -136,7 +158,8 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
     setPhotoPreview(null);
   };
 
-  const submitLabel = step === 4 ? (pending ? "Saving…" : "Save Parking Spot") : "Continue";
+  const submitLabel =
+    step === 4 ? (pending ? "Saving…" : "Save Parking Spot") : "Continue";
 
   return (
     <form action={formAction} className="flex flex-col gap-gutter-lg">
@@ -189,7 +212,9 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
       {/* ------------------------------ Desktop header ------------------------------- */}
       <header className="hidden flex-wrap items-center justify-between gap-gutter-md lg:flex">
         <div>
-          <h1 className="font-display text-headline-lg text-ink">Save My Parking</h1>
+          <h1 className="font-display text-headline-lg text-ink">
+            Save My Parking
+          </h1>
           <p className="font-sans text-body-lg text-ink-variant">
             Remember your exact parking spot in four quick steps.
           </p>
@@ -199,7 +224,11 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
         </span>
       </header>
 
-      <div className="hidden grid-cols-4 gap-gutter-sm lg:grid" role="tablist" aria-label="Save parking steps">
+      <div
+        className="hidden grid-cols-4 gap-gutter-sm lg:grid"
+        role="tablist"
+        aria-label="Save parking steps"
+      >
         {STEPS.map((item) => {
           const active = item.n === step;
           return (
@@ -220,7 +249,9 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
               >
                 Step {item.n}
               </span>
-              <span className="block font-sans text-title-md text-ink">{item.short}</span>
+              <span className="block font-sans text-title-md text-ink">
+                {item.short}
+              </span>
             </button>
           );
         })}
@@ -259,7 +290,8 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
             {vehicles.length === 0 ? (
               <div className="flex flex-col items-center gap-gutter-sm rounded-xl bg-surface p-gutter-lg text-center shadow-card">
                 <p className="font-sans text-body-md text-ink-variant">
-                  You haven&rsquo;t added a vehicle yet — PARKY needs one to remember this spot.
+                  You haven&rsquo;t added a vehicle yet — PARKY needs one to
+                  remember this spot.
                 </p>
                 <Link
                   href="/garage/new"
@@ -273,7 +305,9 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
               <div className="grid grid-cols-1 gap-gutter-sm lg:grid-cols-2 lg:gap-gutter-md">
                 {vehicles.map((vehicle) => {
                   const active = vehicle.id === vehicleId;
-                  const name = vehicle.nickname?.trim() || `${vehicle.make} ${vehicle.model}`;
+                  const name =
+                    vehicle.nickname?.trim() ||
+                    `${vehicle.make} ${vehicle.model}`;
 
                   return (
                     <button
@@ -308,7 +342,9 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
 
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-gutter-xs">
-                          <span className="truncate font-sans text-title-md text-ink">{name}</span>
+                          <span className="truncate font-sans text-title-md text-ink">
+                            {name}
+                          </span>
                           <Icon
                             name={active ? "check-circle" : "circle"}
                             className={`h-[22px] w-[22px] shrink-0 lg:hidden ${
@@ -383,7 +419,9 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
                 className="inline-flex min-h-11 items-center justify-center gap-gutter-sm rounded-lg bg-pale px-gutter-md py-2 font-sans text-label-lg text-berry transition-colors duration-[120ms] hover:bg-pale-high disabled:opacity-60 lg:min-h-12"
               >
                 <Icon name="locate" className="h-[18px] w-[18px]" />
-                <span>{locating ? "Finding you…" : "Use Current Location"}</span>
+                <span>
+                  {locating ? "Finding you…" : "Use Current Location"}
+                </span>
               </button>
             </div>
 
@@ -469,7 +507,11 @@ export function SaveParkingFlow({ vehicles }: { vehicles: Vehicle[] }) {
               {photoPreview ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photoPreview} alt="Parking bay preview" className="h-full w-full object-cover" />
+                  <img
+                    src={photoPreview}
+                    alt="Parking bay preview"
+                    className="h-full w-full object-cover"
+                  />
                   <button
                     type="button"
                     onClick={clearPhoto}

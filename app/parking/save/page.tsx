@@ -12,7 +12,12 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function SaveParkingPage() {
+export default async function SaveParkingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ place?: string }>;
+}) {
+  const { place } = await searchParams;
   const { shellUser } = await requireSession("/parking/save");
 
   const supabase = await createClient();
@@ -27,7 +32,7 @@ export default async function SaveParkingPage() {
   return (
     <AppShell user={shellUser} showNav={false}>
       <div className="mx-auto flex w-full max-w-4xl flex-col">
-        <SaveParkingFlow vehicles={vehicles} />
+        <SaveParkingFlow vehicles={vehicles} initialPlace={place} />
       </div>
     </AppShell>
   );

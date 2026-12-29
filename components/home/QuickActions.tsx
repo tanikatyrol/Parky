@@ -1,20 +1,21 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons/Icon";
 
-const actions: { href: string; icon: IconName; title: string; copy: string }[] = [
-  {
-    href: "/parking/save",
-    icon: "pin",
-    title: "Find Nearby Parking",
-    copy: "Discover parking around you.",
-  },
-  {
-    href: "/parking/active",
-    icon: "car",
-    title: "Where Did I Park?",
-    copy: "Find your saved parking location.",
-  },
-];
+const actions: { href: string; icon: IconName; title: string; copy: string }[] =
+  [
+    {
+      href: "/nearby",
+      icon: "pin",
+      title: "Find Nearby Parking",
+      copy: "Discover parking around you.",
+    },
+    {
+      href: "/parking/active",
+      icon: "car",
+      title: "Where Did I Park?",
+      copy: "Find your saved parking location.",
+    },
+  ];
 
 export function QuickActions() {
   return (
@@ -32,8 +33,12 @@ export function QuickActions() {
             <Icon name={action.icon} className="h-6 w-6" />
           </span>
           <span className="flex flex-col gap-1">
-            <span className="font-sans text-title-md text-ink">{action.title}</span>
-            <span className="font-sans text-body-md text-ink-variant">{action.copy}</span>
+            <span className="font-sans text-title-md text-ink">
+              {action.title}
+            </span>
+            <span className="font-sans text-body-md text-ink-variant">
+              {action.copy}
+            </span>
           </span>
         </Link>
       ))}
