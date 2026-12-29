@@ -123,3 +123,24 @@ export async function saveParkingSpot(
   revalidatePath("/history");
   redirect("/home");
 }
+
+/** Marks a parking session as finished once the driver is back at the car. */
+export async function endParkingSession(sessionId: string): Promise<void> {
+  const user = await getSessionUser();
+  if (!user) redirect("/sign-in?next=/home");
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("parking_sessions")
+    .update({ ended_at: new Date().toISOString() })
+    .eq("id", sessionId)
+    .eq("user_id", user.id)
+    .is("ended_at", null);
+
+  if (error) redirect(`/parking/${sessionId}?error=finish`);
+
+  revalidatePath("/home");
+  revalidatePath("/history");
+  revalidatePath("/garage");
+  redirect("/home");
+}

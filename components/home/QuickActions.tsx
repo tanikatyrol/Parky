@@ -9,7 +9,7 @@ const actions: { href: string; icon: IconName; title: string; copy: string }[] =
     copy: "Discover parking around you.",
   },
   {
-    href: "/history",
+    href: "/parking/active",
     icon: "car",
     title: "Where Did I Park?",
     copy: "Find your saved parking location.",

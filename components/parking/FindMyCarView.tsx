@@ -1,0 +1,402 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Icon } from "@/components/icons/Icon";
+import { endParkingSession } from "@/lib/actions/parking";
+import { formatDayAndTime } from "@/lib/format";
+import type { ParkingSession, Vehicle } from "@/lib/types";
+
+function buildTip(session: ParkingSession) {
+  const parts: string[] = [];
+
+  if (session.floor_level) parts.push(`Head to Level ${session.floor_level}.`);
+
+  if (session.bay_code && session.zone) {
+    parts.push(`Your bay ${session.bay_code} is in the ${session.zone} Zone.`);
+  } else if (session.bay_code) {
+    parts.push(`Your bay is ${session.bay_code}.`);
+  } else if (session.zone) {
+    parts.push(`Look for the ${session.zone} Zone.`);
+  }
+
+  if (session.note) parts.push(`Look out for: ${session.note}.`);
+
+  return parts.join(" ") || "Your saved spot is right where you left it.";
+}
+
+export function FindMyCarView({
+  session,
+  vehicle,
+}: {
+  session: ParkingSession;
+  vehicle: Vehicle | null;
+}) {
+  const [found, setFound] = useState(false);
+
+  const isActive = !session.ended_at;
+  const vehicleName =
+    vehicle?.nickname?.trim() ||
+    (vehicle ? `${vehicle.make} ${vehicle.model}` : "Your vehicle");
+  const bayZone =
+    [
+      session.bay_code ? `Bay ${session.bay_code}` : null,
+      session.zone ? `${session.zone} Zone` : null,
+    ]
+      .filter(Boolean)
+      .join(" • ") || (session.floor_level ? `Level ${session.floor_level}` : "Saved spot");
+
+  const directionsHref =
+    session.latitude !== null && session.longitude !== null
+      ? `https://www.google.com/maps/dir/?api=1&destination=${session.latitude},${session.longitude}`
+      : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(session.place_name)}`;
+
+  const stat = (label: string, value: string, accent = false, mono = false) => (
+    <div
+      className={`flex flex-col items-center rounded-md p-3 text-center lg:p-4 ${
+        accent ? "bg-pale" : "bg-canvas"
+      }`}
+    >
+      <span className={`font-sans text-label-sm ${accent ? "text-berry" : "text-ink-variant"}`}>
+        {label}
+      </span>
+      <span
+        className={
+          mono
+            ? "mt-1 font-mono text-mono-md tabular-nums text-ink"
+            : `font-display text-headline-md ${accent ? "text-berry" : "text-ink"}`
+        }
+      >
+        {value}
+      </span>
+    </div>
+  );
+
+  const actions = (
+    <>
+      <a
+        href={directionsHref}
+        target="_blank"
+        rel="noreferrer"
+        className="press inline-flex min-h-12 w-full items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
+      >
+        <Icon name="directions" className="h-5 w-5" />
+        <span>Get Directions</span>
+      </a>
+
+      <div className="grid grid-cols-2 gap-gutter-sm">
+        {session.photo_url ? (
+          <a
+            href={session.photo_url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-pale px-gutter-md py-2.5 font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
+          >
+            <Icon name="camera" className="h-[18px] w-[18px]" />
+            <span>View Photos</span>
+          </a>
+        ) : (
+          <span
+            aria-disabled="true"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-pale px-gutter-md py-2.5 font-sans text-label-lg text-berry/50"
+          >
+            <Icon name="camera" className="h-[18px] w-[18px]" />
+            <span>No Photos</span>
+          </span>
+        )}
+
+        {isActive ? (
+          <button
+            type="button"
+            onClick={() => setFound(true)}
+            className="press inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-surface px-gutter-md py-2.5 font-sans text-label-lg text-ink shadow-card transition-colors hover:bg-pale"
+          >
+            <Icon name="check-circle" className="h-[18px] w-[18px] text-success" />
+            <span>Car Found</span>
+          </button>
+        ) : (
+          <Link
+            href="/home"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-surface px-gutter-md py-2.5 font-sans text-label-lg text-ink shadow-card transition-colors hover:bg-pale"
+          >
+            <Icon name="home" className="h-[18px] w-[18px]" />
+            <span>Back Home</span>
+          </Link>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-gutter-lg">
+      {/* Header */}
+      <header className="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div className="flex min-w-0 items-center gap-gutter-sm lg:gap-gutter-md">
+          <Link
+            href="/home"
+            aria-label="Back to Home"
+            className="press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-card transition-colors duration-[120ms] hover:bg-pale"
+          >
+            <Icon name="arrow-left" className="h-[22px] w-[22px]" />
+          </Link>
+          <div className="min-w-0">
+            <h1 className="truncate font-display text-headline-lg-mobile text-ink lg:text-headline-lg">
+              Let&rsquo;s find your car!
+            </h1>
+            <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
+              PARKY remembers exactly where you left it.
+            </p>
+          </div>
+        </div>
+
+        <span
+          role="status"
+          className={`hidden shrink-0 items-center rounded-full px-3 py-1 font-sans text-label-sm lg:inline-flex ${
+            isActive ? "bg-success text-ink" : "bg-pale text-berry"
+          }`}
+        >
+          {isActive ? "Active Session" : "Completed"}
+        </span>
+      </header>
+
+      <div className="flex flex-col gap-gutter-md lg:grid lg:grid-cols-12 lg:items-start lg:gap-gutter-lg">
+        {/* Left column */}
+        <div className="flex flex-col gap-gutter-md lg:col-span-5">
+          <section
+            aria-label="PARKY guidance"
+            className="flex items-center gap-gutter-md rounded-xl bg-pale p-gutter-md"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/mascot-helpful.png"
+              alt="PARKY pointing toward your parked car"
+              width={1024}
+              height={1024}
+              className="h-20 w-20 shrink-0 rounded-lg bg-surface object-cover shadow-card"
+            />
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="font-sans text-label-sm text-berry">PARKY Tip</span>
+              <p className="font-sans text-body-md text-pretty text-ink">{buildTip(session)}</p>
+            </div>
+          </section>
+
+          <article className="flex items-center gap-gutter-md rounded-xl bg-surface p-3.5 shadow-card lg:p-gutter-md">
+            {vehicle?.photo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={vehicle.photo_url}
+                alt={vehicleName}
+                className="h-16 w-20 shrink-0 rounded-md bg-canvas object-cover lg:h-20 lg:w-24"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex h-16 w-20 shrink-0 items-center justify-center rounded-md bg-canvas text-berry lg:h-20 lg:w-24"
+              >
+                <Icon name="car" className="h-7 w-7" />
+              </span>
+            )}
+
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <h2 className="truncate font-sans text-title-md text-ink">{vehicleName}</h2>
+              <p className="truncate font-sans text-body-md text-ink-variant">
+                {vehicle ? `${vehicle.make} ${vehicle.model}` : "Vehicle details unavailable"}
+              </p>
+              <span className="font-mono text-mono-md tabular-nums text-berry">
+                {vehicle?.plate ?? "—"}
+              </span>
+            </div>
+          </article>
+
+          {session.photo_url ? (
+            <article className="hidden flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md shadow-card lg:flex">
+              <div className="flex items-center justify-between">
+                <h2 className="font-sans text-title-md text-ink">Saved Bay Photo</h2>
+                <Icon name="images" className="h-5 w-5 text-berry" />
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={session.photo_url}
+                alt={`Saved photo of ${session.place_name}`}
+                className="h-44 w-full rounded-lg bg-pale object-cover"
+              />
+              {session.note ? (
+                <p className="font-sans text-body-md text-ink-variant">{session.note}</p>
+              ) : null}
+            </article>
+          ) : null}
+        </div>
+
+        {/* Right column: location */}
+        <section
+          aria-label="Saved parking location"
+          className="flex flex-col gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-ambient lg:col-span-7 lg:p-gutter-lg"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-gutter-sm">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h2 className="truncate font-display text-headline-md text-ink">
+                {session.place_name}
+              </h2>
+              <p className="font-sans text-body-md text-ink-variant">
+                {session.address || "Saved with PARKY"}
+              </p>
+              <span className="mt-1 font-sans text-label-sm tabular-nums text-ink-variant">
+                Saved {formatDayAndTime(session.started_at)}
+              </span>
+            </div>
+
+            <span
+              role="status"
+              className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 font-sans text-label-sm lg:hidden ${
+                isActive ? "bg-success text-ink" : "bg-pale text-berry"
+              }`}
+            >
+              {isActive ? "Active" : "Completed"}
+            </span>
+
+            <span className="hidden shrink-0 rounded-full bg-pale px-3 py-1 font-sans text-label-sm tabular-nums text-berry lg:inline-flex">
+              {bayZone}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-gutter-sm lg:gap-gutter-md">
+            {stat("Level", session.floor_level || "—")}
+            {stat("Zone", session.zone || "—", true)}
+            {stat("Bay", session.bay_code || "—", false, true)}
+          </div>
+
+          {/* Stylised map preview */}
+          <div className="relative flex h-40 w-full items-center justify-center overflow-hidden rounded-lg border border-line bg-canvas lg:h-56">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 opacity-40"
+              style={{
+                backgroundImage:
+                  "linear-gradient(to right, #F2D6E0 1px, transparent 1px), linear-gradient(to bottom, #F2D6E0 1px, transparent 1px)",
+                backgroundSize: "25% 33.33%",
+              }}
+            />
+
+            <div className="relative z-10 flex flex-col items-center gap-1 lg:gap-1.5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-berry text-white shadow-ambient lg:h-12 lg:w-12">
+                <Icon name="car" className="h-6 w-6" />
+              </span>
+              <span className="rounded-full bg-surface px-3 py-1 font-sans text-label-sm tabular-nums text-ink shadow-card">
+                {bayZone}
+              </span>
+            </div>
+          </div>
+
+          {session.photo_url ? (
+            <a
+              href={session.photo_url}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-gutter-sm rounded-md bg-canvas p-2.5 transition-colors hover:bg-pale lg:hidden"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={session.photo_url}
+                alt={`Saved photo of ${session.place_name}`}
+                className="h-12 w-16 shrink-0 rounded-sm object-cover"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block font-sans text-label-lg text-ink">Saved Bay Photo</span>
+                <span className="block truncate font-sans text-body-md text-ink-variant">
+                  {session.note || "Tap to view"}
+                </span>
+              </span>
+              <Icon name="images" className="h-5 w-5 shrink-0 text-berry" />
+            </a>
+          ) : null}
+
+          {/* Desktop actions */}
+          <div className="hidden flex-wrap items-center gap-gutter-md pt-2 lg:flex">
+            <a
+              href={directionsHref}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-12 min-w-[180px] flex-1 items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
+            >
+              <Icon name="directions" className="h-5 w-5" />
+              <span>Get Directions</span>
+            </a>
+
+            {isActive ? (
+              <button
+                type="button"
+                onClick={() => setFound(true)}
+                className="inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-pale px-gutter-lg py-3 font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
+              >
+                <Icon name="check-circle" className="h-5 w-5" />
+                <span>Car Found</span>
+              </button>
+            ) : (
+              <Link
+                href="/home"
+                className="inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-pale px-gutter-lg py-3 font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
+              >
+                <Icon name="home" className="h-5 w-5" />
+                <span>Back Home</span>
+              </Link>
+            )}
+          </div>
+        </section>
+
+        {/* Mobile actions */}
+        <section aria-label="Navigation actions" className="flex flex-col gap-gutter-sm lg:hidden">
+          {actions}
+        </section>
+      </div>
+
+      {/* Car Found confirmation */}
+      {found ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="found-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-page-margin"
+        >
+          <div className="flex w-full max-w-sm flex-col items-center gap-gutter-md rounded-xl bg-surface p-gutter-lg text-center shadow-ambient">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/mascot-hero.png"
+              alt=""
+              width={1024}
+              height={1024}
+              className="h-28 w-28 rounded-lg bg-pale object-cover"
+            />
+            <div className="flex flex-col gap-1">
+              <h2
+                id="found-title"
+                className="font-display text-headline-lg-mobile text-ink lg:text-headline-md"
+              >
+                You found your car!
+              </h2>
+              <p className="font-sans text-body-md text-ink-variant">
+                Another parking adventure completed!
+              </p>
+            </div>
+
+            <form action={endParkingSession.bind(null, session.id)} className="w-full">
+              <button
+                type="submit"
+                className="press inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
+              >
+                Done
+              </button>
+            </form>
+
+            <button
+              type="button"
+              onClick={() => setFound(false)}
+              className="font-sans text-label-lg text-berry underline-offset-2 hover:underline"
+            >
+              Still looking
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

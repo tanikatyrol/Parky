@@ -12,6 +12,8 @@ export type IconName =
   | "plus"
   | "check"
   | "clock"
+  | "directions"
+  | "images"
   | "close"
   | "search"
   | "locate"
@@ -78,6 +80,20 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  directions: (
+    <>
+      <path d="M12 3.4 20.6 12 12 20.6 3.4 12 12 3.4Z" />
+      <path d="M10.2 14v-1.8a1.6 1.6 0 0 1 1.6-1.6h2.6" />
+      <path d="m13 9 1.8 1.6-1.8 1.6" />
+    </>
+  ),
+  images: (
+    <>
+      <rect x="3.4" y="6.4" width="13.2" height="11.2" rx="2" />
+      <path d="M7.4 3.4h11.2a2 2 0 0 1 2 2v9.2" />
+      <path d="m6.4 15 3.4-3.6 2.6 2.6 1.8-1.8 2 2.2" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="6.4" />

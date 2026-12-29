@@ -113,7 +113,7 @@ export function ActiveSessionCard({
         </div>
 
         <Link
-          href="/history"
+          href={`/parking/${session.id}`}
           className="press inline-flex min-h-12 w-full items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
         >
           <Icon name="car" className="h-5 w-5" />
