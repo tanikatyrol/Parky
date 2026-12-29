@@ -126,3 +126,16 @@ export function colourToHex(colour: string | null | undefined) {
   if (!colour) return "#FFD9E1";
   return COLOUR_HEX[colour.trim().toLowerCase()] ?? "#FFD9E1";
 }
+
+/** "Dec 26, 2026" — always includes the year. */
+export function formatDate(iso: string | null | undefined) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: TIME_ZONE,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
