@@ -7,27 +7,25 @@ export type LatLng = { lat: number; lng: number };
 export type NearbyLot = {
   id: string;
   name: string;
+  address?: string;
   lat: number;
   lng: number;
-  /** Bays, when the source records them. */
+  /** Bays, when the operator has recorded them. */
   capacity?: number;
-  /** Hourly rate / charge exactly as the source records it. */
+  /** Tariff label, when the operator has recorded it. */
   rate?: string;
-  /** "free" when the source says fee=no. */
-  fee?: "free" | "paid";
+  /** PARKY drivers currently saved at this car park. Counted, never invented. */
+  parkedNow?: number;
   features: NearbyFeature[];
   tags: Exclude<NearbyFilter, "all">[];
-  /** OSM-derived rows are live; curated rows are the offline fallback. */
-  source: "osm" | "curated";
+  source: "parky";
 };
 
 export type NearbyFeed = {
   lots: NearbyLot[];
-  source: "osm" | "curated";
-  /** ISO timestamp of when the upstream data was last read. */
+  source: "parky";
+  /** ISO timestamp of when the list was read. */
   updatedAt: string;
-  /** Upstream diagnostics; only serialised by /api/nearby?debug=1. */
-  attempts?: unknown[];
 };
 
 /** Where the map centres and how far we look, until we know where you are. */
@@ -39,50 +37,12 @@ export const NEARBY_FILTERS: { key: NearbyFilter; label: string }[] = [
   { key: "all", label: "All" },
   { key: "covered", label: "Covered" },
   { key: "ev", label: "EV Charging" },
-  { key: "24h", label: "24 Hours" },
 ];
 
 export const COVERED: NearbyFeature = { label: "Covered", short: "Covered" };
 export const OPEN_AIR: NearbyFeature = { label: "Open air", short: "Open" };
 export const EV: NearbyFeature = { label: "EV Charging", short: "EV" };
 export const ALL_DAY: NearbyFeature = { label: "24 Hours", short: "24h" };
-
-/**
- * Offline fallback: three real venues around Mid Valley City, with the
- * coordinates of their car park entrances. Used only when the live
- * OpenStreetMap query fails, so the screen is never empty. Costs and bay
- * counts are deliberately left blank rather than invented — PARKY only shows
- * numbers it can actually source.
- */
-export const FALLBACK_LOTS: NearbyLot[] = [
-  {
-    id: "curated-mid-valley-megamall",
-    name: "Mid Valley Megamall",
-    lat: 3.11727,
-    lng: 101.67676,
-    features: [COVERED, EV],
-    tags: ["covered", "ev"],
-    source: "curated",
-  },
-  {
-    id: "curated-the-gardens-mall",
-    name: "The Gardens Mall",
-    lat: 3.11524,
-    lng: 101.67498,
-    features: [COVERED, EV],
-    tags: ["covered", "ev"],
-    source: "curated",
-  },
-  {
-    id: "curated-kl-eco-city",
-    name: "KL Eco City",
-    lat: 3.11864,
-    lng: 101.66966,
-    features: [COVERED, ALL_DAY],
-    tags: ["covered", "24h"],
-    source: "curated",
-  },
-];
 
 const EARTH_RADIUS_M = 6371000;
 const toRad = (deg: number) => (deg * Math.PI) / 180;

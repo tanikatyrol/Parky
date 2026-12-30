@@ -27,10 +27,7 @@ function metaLine(lot: RankedLot, variant: "short" | "long") {
 }
 
 function feeLabel(lot: NearbyLot) {
-  if (lot.rate) return lot.rate;
-  if (lot.fee === "free") return "Free parking";
-  if (lot.fee === "paid") return "Paid parking";
-  return "Fee not listed";
+  return lot.rate ?? "Fee not listed";
 }
 
 function NearbyCard({
@@ -62,6 +59,10 @@ function NearbyCard({
           <span className="shrink-0 rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm tabular-nums text-berry">
             {formatCapacity(lot.capacity)}
           </span>
+        ) : lot.parkedNow ? (
+          <span className="shrink-0 rounded-full bg-success/15 px-2.5 py-0.5 font-sans text-label-sm tabular-nums text-ink">
+            {`${lot.parkedNow} parked now`}
+          </span>
         ) : null}
       </div>
 
@@ -92,26 +93,25 @@ function NearbyCard({
   );
 }
 
-function SourceNote({ feed, loading }: { feed: NearbyFeed; loading: boolean }) {
-  const live = feed.source === "osm";
+function SourceNote({ feed }: { feed: NearbyFeed }) {
+  const parked = feed.lots.reduce(
+    (total, lot) => total + (lot.parkedNow ?? 0),
+    0,
+  );
   return (
     <p className="flex items-center gap-1.5 font-sans text-label-sm text-ink-variant">
       <span
         aria-hidden="true"
-        className={`h-1.5 w-1.5 rounded-full ${
-          loading ? "bg-pink" : live ? "bg-success" : "bg-ink-secondary"
-        }`}
+        className="h-1.5 w-1.5 rounded-full bg-success"
       />
-      {loading
-        ? "Finding car parks near you…"
-        : live
-          ? `Live from OpenStreetMap · ${feed.lots.length} car parks in range`
-          : "Offline list — OpenStreetMap is unreachable right now"}
+      {parked > 0
+        ? `${parked} PARKY ${parked === 1 ? "car" : "cars"} parked now · ${feed.lots.length} car parks`
+        : `Live · ${feed.lots.length} car parks · bay counts update as drivers save`}
     </p>
   );
 }
 
-export function NearbyParkingView({ feed: initialFeed }: { feed: NearbyFeed }) {
+export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<NearbyFilter>("all");
@@ -119,10 +119,6 @@ export function NearbyParkingView({ feed: initialFeed }: { feed: NearbyFeed }) {
   const [locating, setLocating] = useState(false);
   const [locationOff, setLocationOff] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // The server renders the Mid Valley feed; once we know where the visitor is,
-  // we ask for the car parks around them instead.
-  const [feed, setFeed] = useState<NearbyFeed>(initialFeed);
-  const [refreshing, setRefreshing] = useState(false);
 
   const locate = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -153,30 +149,6 @@ export function NearbyParkingView({ feed: initialFeed }: { feed: NearbyFeed }) {
     locate();
   }, [locate]);
 
-  useEffect(() => {
-    if (!position) return;
-    if (distanceMeters(position, NEARBY_ORIGIN) < 600) return;
-
-    const controller = new AbortController();
-    setRefreshing(true);
-    fetch(
-      `/api/nearby?lat=${position.lat.toFixed(4)}&lng=${position.lng.toFixed(4)}`,
-      { signal: controller.signal },
-    )
-      .then((response) =>
-        response.ok ? (response.json() as Promise<NearbyFeed>) : null,
-      )
-      .then((next) => {
-        if (next && Array.isArray(next.lots) && next.lots.length > 0) {
-          setFeed(next);
-        }
-      })
-      .catch(() => undefined)
-      .finally(() => setRefreshing(false));
-
-    return () => controller.abort();
-  }, [position]);
-
   const origin = position ?? NEARBY_ORIGIN;
 
   const ranked = useMemo<RankedLot[]>(
@@ -190,8 +162,13 @@ export function NearbyParkingView({ feed: initialFeed }: { feed: NearbyFeed }) {
     [feed.lots, origin],
   );
 
+  // Only call somewhere "nearby" if it is within a 20km drive; if the visitor
+  // is out of the valley, fall back to the closest six so the screen still works.
+  const inRange = ranked.filter((lot) => lot.distanceM <= 20_000);
+  const pool = inRange.length > 0 ? inRange : ranked.slice(0, 6);
+
   const needle = query.trim().toLowerCase();
-  const visible = ranked.filter((lot) => {
+  const visible = pool.filter((lot) => {
     const matchesFilter = filter === "all" || lot.tags.includes(filter);
     if (!matchesFilter) return false;
     if (!needle) return true;
@@ -224,7 +201,7 @@ export function NearbyParkingView({ feed: initialFeed }: { feed: NearbyFeed }) {
               <span className="hidden lg:inline">Find Nearby Parking</span>
             </h1>
             <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
-              {`Real car parks around ${originLabel}, ranked by walking distance.`}
+              {`${pool.length} real car parks around ${originLabel}, ranked by walking distance.`}
             </p>
           </div>
         </div>
@@ -308,7 +285,7 @@ export function NearbyParkingView({ feed: initialFeed }: { feed: NearbyFeed }) {
           </section>
 
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <SourceNote feed={feed} loading={refreshing} />
+            <SourceNote feed={feed} />
             <span className="font-sans text-label-sm text-ink-secondary">
               Map © OpenStreetMap · CARTO
             </span>

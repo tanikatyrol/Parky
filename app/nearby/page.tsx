@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/AppShell";
 import { NearbyParkingView } from "@/components/parking/NearbyParkingView";
-import { fetchNearbyLots } from "@/lib/data/overpass";
+import { fetchNearbyLots } from "@/lib/data/parking-locations";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -14,8 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NearbyParkingPage() {
   const { shellUser } = await requireSession("/nearby");
-  // Real OpenStreetMap facilities around Mid Valley City, cached for an hour by
-  // the fetch below. Falls back to a saved list if Overpass does not answer.
+  // Real car parks from parking_locations, joined with live PARKY activity.
   const feed = await fetchNearbyLots();
 
   return (
