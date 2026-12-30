@@ -70,6 +70,60 @@ function pear(geometry: THREE.BufferGeometry, amount = 0.1) {
 }
 
 /**
+ * Hood surface: a cap whose lower edge is deeper at the back and shallower at
+ * the front, so the pink frames the face like a real hood instead of sitting
+ * on the head like a cap. A small bump at the front makes the little peak the
+ * reference has over the brow.
+ */
+function hoodGeometry(segments = 96, rings = 56) {
+  const thetaMax = (phi: number) => {
+    const a = Math.abs(Math.atan2(Math.sin(phi), Math.cos(phi)));
+    const base = 0.92 + 1.02 * Math.pow(a / Math.PI, 1.25);
+    const peak = 0.08 * Math.exp(-Math.pow(a / 0.55, 2));
+    return base + peak;
+  };
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+
+  for (let iy = 0; iy <= rings; iy++) {
+    // bias the rings towards the rim so the opening edge stays smooth
+    const v = Math.pow(iy / rings, 0.78);
+    for (let ix = 0; ix <= segments; ix++) {
+      const phi = (ix / segments) * Math.PI * 2;
+      const theta = v * thetaMax(phi);
+      const sin = Math.sin(theta);
+      const x = sin * Math.sin(phi);
+      const y = Math.cos(theta);
+      const z = sin * Math.cos(phi);
+      const taper = 1 - 0.1 * y;
+      positions.push(x * taper, y, z * taper);
+      normals.push(x, y, z);
+    }
+  }
+
+  for (let iy = 0; iy < rings; iy++) {
+    for (let ix = 0; ix < segments; ix++) {
+      const a = iy * (segments + 1) + ix;
+      const b = a + 1;
+      const c = a + segments + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+/**
  * Vertical cream-to-pink gradient for the body. A DataTexture (not a canvas)
  * so it works during SSR and inside the offline preview renderer too.
  */
@@ -173,24 +227,14 @@ export function createMascot(mood: MascotMood): MascotModel {
   bob.add(shell);
 
   // ---- Pink hood --------------------------------------------------------
-  // Slightly tipped forward so the brim sits low over the brow at the front
-  // and rides higher at the back, like the reference.
+  // A hood, not a cap: the pink wraps over the crown and down past the cheeks,
+  // leaving a rounded opening for the face.
   const hoodGroup = new THREE.Group();
   hoodGroup.position.y = BODY_Y;
-  hoodGroup.rotation.x = 0.11;
-  hoodGroup.scale.set(1.012, 1.166, 1.006);
+  hoodGroup.scale.set(1.014, 1.168, 1.008);
   bob.add(hoodGroup);
 
-  const CAP_ANGLE = 1.12;
-  const hood = new THREE.Mesh(
-    keep(
-      pear(
-        new THREE.SphereGeometry(1, 72, 48, 0, Math.PI * 2, 0, CAP_ANGLE),
-        0.1,
-      ),
-    ),
-    hoodMaterial,
-  );
+  const hood = new THREE.Mesh(keep(hoodGeometry()), hoodMaterial);
   hoodMaterial.side = THREE.DoubleSide;
   hoodGroup.add(hood);
 
@@ -198,7 +242,7 @@ export function createMascot(mood: MascotMood): MascotModel {
   const eyes = new THREE.Group();
   bob.add(eyes);
 
-  const eyeOuterGeometry = keep(new THREE.SphereGeometry(0.228, 48, 36));
+  const eyeOuterGeometry = keep(new THREE.SphereGeometry(0.215, 48, 36));
   const pupilGeometry = keep(new THREE.SphereGeometry(0.128, 36, 28));
   const glintGeometry = keep(new THREE.SphereGeometry(0.068, 20, 16));
   const glintSmallGeometry = keep(new THREE.SphereGeometry(0.032, 16, 12));
@@ -207,12 +251,12 @@ export function createMascot(mood: MascotMood): MascotModel {
 
   for (const direction of [-1, 1]) {
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(0.345 * direction, 0.385, 0.855);
+    eyeGroup.position.set(0.35 * direction, 0.4, 0.855);
     eyes.add(eyeGroup);
     eyeGroups.push(eyeGroup);
 
     const outer = new THREE.Mesh(eyeOuterGeometry, eyeOuterMaterial);
-    outer.scale.set(1, 1.26, 0.6);
+    outer.scale.set(1, 1.3, 0.6);
     eyeGroup.add(outer);
 
     const iris = new THREE.Mesh(pupilGeometry, irisMaterial);
@@ -256,7 +300,7 @@ export function createMascot(mood: MascotMood): MascotModel {
   // ---- "P" badge on the belly ------------------------------------------
   // The plate is a patch of the same egg surface, floated a hair proud of the
   // shell, so it hugs the curve and can never be swallowed by the body.
-  const PATCH_THETA = Math.PI / 2 + 0.5;
+  const PATCH_THETA = Math.PI / 2 + 0.58;
   const patch = new THREE.Mesh(
     keep(
       pear(
@@ -264,10 +308,10 @@ export function createMascot(mood: MascotMood): MascotModel {
           1,
           64,
           32,
-          Math.PI / 2 - 0.23,
-          0.46,
-          PATCH_THETA - 0.19,
-          0.38,
+          Math.PI / 2 - 0.2,
+          0.4,
+          PATCH_THETA - 0.17,
+          0.34,
         ),
         0.1,
       ),
@@ -332,7 +376,7 @@ export function createMascot(mood: MascotMood): MascotModel {
 
   // ---- Chubby legs and boots -------------------------------------------
   const legGeometry = keep(new THREE.CapsuleGeometry(0.155, 0.13, 8, 24));
-  const bootGeometry = keep(new RoundedBoxGeometry(0.33, 0.24, 0.43, 5, 0.11));
+  const bootGeometry = keep(new RoundedBoxGeometry(0.35, 0.26, 0.45, 5, 0.12));
 
   for (const direction of [-1, 1]) {
     const leg = new THREE.Mesh(legGeometry, limbMaterial);
@@ -411,7 +455,7 @@ export function createMascot(mood: MascotMood): MascotModel {
       BODY_SCALE.y * squash,
       BODY_SCALE.z / squash,
     );
-    hoodGroup.scale.set(1.012 / squash, 1.166 * squash, 1.006 / squash);
+    hoodGroup.scale.set(1.014 / squash, 1.168 * squash, 1.008 / squash);
 
     // Blink: shut the eyes for a beat every few seconds.
     if (!reduced) {
