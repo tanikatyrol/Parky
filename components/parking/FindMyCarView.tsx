@@ -1,11 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { endParkingSession } from "@/lib/actions/parking";
 import { formatDayAndTime } from "@/lib/format";
 import type { ParkingSession, Vehicle } from "@/lib/types";
+
+const ParkingBayStage = dynamic(
+  () =>
+    import("@/components/three/ParkingBayStage").then(
+      (module) => module.ParkingBayStage,
+    ),
+  { ssr: false },
+);
 
 function buildTip(session: ParkingSession) {
   const parts: string[] = [];
@@ -283,27 +292,12 @@ export function FindMyCarView({
             {stat("Bay", session.bay_code || "—", false, true)}
           </div>
 
-          {/* Stylised map preview */}
-          <div className="relative flex h-40 w-full items-center justify-center overflow-hidden rounded-lg border border-line bg-canvas lg:h-56">
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 opacity-40"
-              style={{
-                backgroundImage:
-                  "linear-gradient(to right, #F2D6E0 1px, transparent 1px), linear-gradient(to bottom, #F2D6E0 1px, transparent 1px)",
-                backgroundSize: "25% 33.33%",
-              }}
-            />
-
-            <div className="relative z-10 flex flex-col items-center gap-1 lg:gap-1.5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-berry text-white shadow-ambient lg:h-12 lg:w-12">
-                <Icon name="car" className="h-6 w-6" />
-              </span>
-              <span className="rounded-full bg-surface px-3 py-1 font-sans text-label-sm tabular-nums text-ink shadow-card">
-                {bayZone}
-              </span>
-            </div>
-          </div>
+          {/* Interactive 3D view of the saved bay */}
+          <ParkingBayStage
+            carColour={vehicle?.colour ?? null}
+            chips={[bayZone]}
+            className="h-48 w-full lg:h-64"
+          />
 
           {session.photo_url ? (
             <a

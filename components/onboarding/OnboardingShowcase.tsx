@@ -2,8 +2,24 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ParkyMark } from "@/components/brand/Logo";
+
+const MascotStage = dynamic(
+  () =>
+    import("@/components/three/MascotStage").then(
+      (module) => module.MascotStage,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center">
+        <span className="h-10 w-10 animate-pulse rounded-full bg-pale-high" />
+      </div>
+    ),
+  },
+);
 
 type Step = {
   id: number;
@@ -12,6 +28,7 @@ type Step = {
   title: string;
   copy: string;
   img: string;
+  mood: "hello" | "wave" | "find";
   cta: string;
 };
 
@@ -23,6 +40,7 @@ const steps: Step[] = [
     title: "Never forget where you parked again!",
     copy: "Meet PARKY, your little parking buddy. I'll help you remember exactly where your car is.",
     img: "/mascot-hero.png",
+    mood: "hello",
     cta: "Continue",
   },
   {
@@ -32,6 +50,7 @@ const steps: Step[] = [
     title: "Save your parking spot.",
     copy: "Remember your parking floor, zone, bay and location with just a few taps.",
     img: "/mascot-wave.png",
+    mood: "wave",
     cta: "Continue",
   },
   {
@@ -41,6 +60,7 @@ const steps: Step[] = [
     title: "Your car is never far away.",
     copy: "Whenever you're ready to leave, PARKY will help you find your way back.",
     img: "/mascot-helpful.png",
+    mood: "find",
     cta: "Get Started",
   },
 ];
@@ -107,15 +127,10 @@ export function OnboardingShowcase() {
           className="my-auto flex flex-col items-center gap-gutter-lg text-center"
         >
           <div className="flex aspect-square w-full max-w-[300px] items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-md shadow-card">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              id="onboarding-mascot"
-              src={step.img}
-              alt="Happy PARKY 3D car and parking pin mascot waving hello"
-              width={1024}
-              height={1024}
-              fetchPriority={current === 0 ? "high" : "auto"}
-              className="h-full w-full rounded-lg object-cover"
+            <MascotStage
+              mood={step.mood}
+              fallbackSrc={step.img}
+              className="h-full w-full"
             />
           </div>
 
@@ -230,14 +245,10 @@ export function OnboardingShowcase() {
             {/* Mascot illustration card */}
             <div className="flex items-center justify-center lg:col-span-6">
               <div className="flex aspect-square w-full max-w-md items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-lg shadow-ambient">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={step.img}
-                  alt={`PARKY mascot — ${step.nav}`}
-                  width={1024}
-                  height={1024}
-                  fetchPriority={current === 0 ? "high" : "auto"}
-                  className="h-full w-full rounded-lg object-contain"
+                <MascotStage
+                  mood={step.mood}
+                  fallbackSrc={step.img}
+                  className="h-full w-full"
                 />
               </div>
             </div>
