@@ -93,9 +93,17 @@ function ArrowForward({ className }: { className?: string }) {
 
 const BOOP_LINE = "Yay! Tap any action below to see how I help.";
 
-function SpeechBubble({ children }: { children: React.ReactNode }) {
+function SpeechBubble({
+  children,
+  swap = "",
+}: {
+  children: React.ReactNode;
+  swap?: string;
+}) {
   return (
-    <div className="flex w-full items-center justify-center gap-2 rounded-lg bg-pale px-4 py-3">
+    <div
+      className={`flex w-full items-center justify-center gap-2 rounded-lg bg-pale px-4 py-3 ${swap}`}
+    >
       <Icon
         name="sparkle"
         className="h-[18px] w-[18px] shrink-0 text-berry"
@@ -127,6 +135,8 @@ function BoopHeart({ show }: { show: boolean }) {
 export function OnboardingShowcase() {
   const router = useRouter();
   const [current, setCurrent] = useState(0);
+  // Only animate after the first real navigation, so the initial paint is still.
+  const [hasNavigated, setHasNavigated] = useState(false);
   const [line, setLine] = useState<string | null>(null);
   const [boop, setBoop] = useState(false);
   const boopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -140,6 +150,8 @@ export function OnboardingShowcase() {
     [],
   );
 
+  const swap = hasNavigated ? "parky-swap" : "";
+
   const handleBoop = useCallback(() => {
     setBoop(true);
     setLine(BOOP_LINE);
@@ -148,6 +160,7 @@ export function OnboardingShowcase() {
   }, []);
 
   const select = useCallback((index: number) => {
+    setHasNavigated(true);
     setCurrent(index);
     setLine(null);
   }, []);
@@ -157,6 +170,7 @@ export function OnboardingShowcase() {
       router.push("/sign-up");
       return;
     }
+    setHasNavigated(true);
     setCurrent((index) => Math.min(index + 1, steps.length - 1));
   }, [isLast, router]);
 
@@ -188,7 +202,9 @@ export function OnboardingShowcase() {
           role="tabpanel"
           className="my-auto flex flex-col items-center gap-gutter-lg text-center"
         >
-          <SpeechBubble>{line ?? step.speech}</SpeechBubble>
+          <SpeechBubble key={line ?? step.speech} swap={swap}>
+            {line ?? step.speech}
+          </SpeechBubble>
 
           <div className="relative flex aspect-square w-full max-w-[300px] items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-md shadow-card">
             <MascotStage
@@ -200,7 +216,10 @@ export function OnboardingShowcase() {
             <BoopHeart show={boop} />
           </div>
 
-          <div className="flex max-w-xs flex-col items-center gap-gutter-sm">
+          <div
+            key={`copy-${step.id}`}
+            className={`flex max-w-xs flex-col items-center gap-gutter-sm ${swap}`}
+          >
             <h1 className="font-display text-display-lg-mobile text-ink text-balance">
               {step.title}
             </h1>
@@ -247,7 +266,9 @@ export function OnboardingShowcase() {
             onClick={advance}
             className="press inline-flex min-h-[52px] w-full items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3.5 font-sans text-label-lg text-white shadow-card transition-opacity duration-[120ms] ease-out hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-berry"
           >
-            <span>{step.cta}</span>
+            <span key={step.cta} className={swap}>
+              {step.cta}
+            </span>
             <ArrowForward className="h-5 w-5" />
           </button>
 
@@ -311,7 +332,9 @@ export function OnboardingShowcase() {
             {/* Mascot illustration card */}
             <div className="flex items-center justify-center lg:col-span-6">
               <div className="flex w-full max-w-md flex-col gap-gutter-sm">
-                <SpeechBubble>{line ?? step.speech}</SpeechBubble>
+                <SpeechBubble key={line ?? step.speech} swap={swap}>
+                  {line ?? step.speech}
+                </SpeechBubble>
                 <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-lg shadow-ambient">
                   <MascotStage
                     mood={step.mood}
@@ -330,7 +353,10 @@ export function OnboardingShowcase() {
                 Park it. Save it. Find it.
               </span>
 
-              <div className="flex flex-col gap-gutter-sm">
+              <div
+                key={`copy-${step.id}`}
+                className={`flex flex-col gap-gutter-sm ${swap}`}
+              >
                 <h1 className="font-display text-display-lg text-ink text-balance">
                   {step.title}
                 </h1>
@@ -383,7 +409,9 @@ export function OnboardingShowcase() {
                   onClick={advance}
                   className="press inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-xl py-3.5 font-sans text-label-lg text-white shadow-card transition-opacity hover:opacity-95"
                 >
-                  <span>{step.cta}</span>
+                  <span key={step.cta} className={swap}>
+                    {step.cta}
+                  </span>
                   <ArrowForward className="h-5 w-5" />
                 </button>
 

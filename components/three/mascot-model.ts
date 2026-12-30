@@ -513,6 +513,15 @@ export function createMascot(mood: MascotMood): MascotModel {
   // ---- Animation --------------------------------------------------------
   let jump = -1;
   let currentMood = mood;
+  // Each mood owns a pose weight, so switching steps crossfades the arms
+  // instead of snapping them to a new angle on the next frame.
+  const moodWeights: Record<MascotMood, number> = {
+    hello: 0,
+    wave: 0,
+    save: 0,
+    find: 0,
+  };
+  moodWeights[mood] = 1;
   let blinkIn = 2.2;
   let blinkFor = 0;
   let lean = 0;
@@ -574,45 +583,47 @@ export function createMascot(mood: MascotMood): MascotModel {
     });
 
     // Arms: the right one greets, waves, pats the badge or points the way.
-    const waving = currentMood === "wave";
-    const greeting = currentMood === "hello";
-    const saving = currentMood === "save";
-    const pointing = currentMood === "find";
+    // Poses blend by weight, so tapping another step eases PARKY into the new
+    // gesture instead of popping. The new mood takes about a fifth of a second.
+    const blend = Math.min(1, dt * 5.5);
+    (Object.keys(moodWeights) as MascotMood[]).forEach((name) => {
+      const target = currentMood === name ? 1 : 0;
+      moodWeights[name] += (target - moodWeights[name]) * blend;
+    });
 
-    pinDip += ((saving ? 1 : 0) - pinDip) * Math.min(1, dt * 4);
+    const gesturing =
+      moodWeights.wave +
+      moodWeights.hello +
+      moodWeights.save +
+      moodWeights.find;
+    const restWeight = Math.max(0, 1 - gesturing);
+
+    pinDip += (moodWeights.save - pinDip) * Math.min(1, dt * 4);
 
     arms.forEach((shoulder, index) => {
       const isRight = index === 1;
       const base = 0.3 * (isRight ? 1 : -1);
+      const restZ =
+        base + Math.sin(idle * 1.5 + index) * 0.08 + Math.min(hop, 1) * 0.3;
 
-      if (waving && isRight) {
-        shoulder.rotation.z = 2.0 + Math.sin(idle * 8.5) * 0.28;
-        shoulder.rotation.x = -0.15;
-        return;
-      }
-
-      if (greeting && isRight) {
-        shoulder.rotation.z = 2.05 + Math.sin(idle * 1.7) * 0.07;
-        shoulder.rotation.x = -0.2;
-        return;
-      }
-
-      if (saving && isRight) {
-        // A happy little raise: the badge gets a pat, no limb through the shell.
-        shoulder.rotation.z = 0.72 + Math.sin(idle * 5.6) * 0.14;
-        shoulder.rotation.x = -0.42;
-        return;
-      }
-
-      if (pointing && isRight) {
-        shoulder.rotation.z = 1.16;
-        shoulder.rotation.x = -0.7;
+      if (!isRight) {
+        shoulder.rotation.z = restZ;
+        shoulder.rotation.x = 0;
         return;
       }
 
       shoulder.rotation.z =
-        base + Math.sin(idle * 1.5 + index) * 0.08 + hop * 0.3;
-      shoulder.rotation.x = 0;
+        restZ * restWeight +
+        (2.0 + Math.sin(idle * 8.5) * 0.28) * moodWeights.wave +
+        (2.05 + Math.sin(idle * 1.7) * 0.07) * moodWeights.hello +
+        (0.72 + Math.sin(idle * 5.6) * 0.14) * moodWeights.save +
+        1.16 * moodWeights.find;
+
+      shoulder.rotation.x =
+        -0.15 * moodWeights.wave -
+        0.2 * moodWeights.hello -
+        0.42 * moodWeights.save -
+        0.7 * moodWeights.find;
     });
 
     pin.position.y =
