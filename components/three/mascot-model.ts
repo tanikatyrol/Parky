@@ -4,9 +4,13 @@ import { createBlobShadow, type StageFrame } from "./stage";
 
 /**
  * PARKY: a single egg-shaped buddy in a pink hood — huge glossy eyes, button
- * nose, mitten hands, stubby boots, a "P" badge on the belly and a map pin
- * with a hole floating overhead. All primitives, so he can be spun, booped
- * and blinked without shipping a GLB model.
+ * nose, mitten hands, chubby boots, a "P" badge on the belly and a map pin
+ * with a hole floating overhead.
+ *
+ * Everything is primitives plus one generated gradient texture, so he can be
+ * spun, booped and blinked without shipping a GLB model. The glossy, toy-like
+ * read comes from MeshPhysicalMaterial (clearcoat) plus the studio environment
+ * map that `runStage` puts on the scene.
  */
 
 /**
@@ -26,26 +30,79 @@ export type MascotModel = {
   dispose: () => void;
 };
 
-const HOOD = 0xef5a8e;
-const HOOD_DEEP = 0xe14c82;
-const SHELL = 0xfdecf3;
-const HEM = 0xf9bdd3;
-const BLUSH = 0xf79dbb;
-const NOSE = 0xf278a6;
+const HOOD = 0xf0578d;
+const HOOD_DEEP = 0xe04678;
+const SHELL_TOP = 0xfff9fb;
+const SHELL_FACE = 0xfff2f7;
+const SHELL_LOW = 0xf8bcd4;
+const BLUSH = 0xfbb0c9;
+const NOSE = 0xf27fa8;
 const LIMB = 0xef7fa9;
-const BOOT = 0x4a4a4f;
-const EYE = 0x33243a;
-const BADGE = 0xf2a9c5;
+const BOOT = 0x4c4a52;
+const EYE_OUTER = 0x3a2740;
+const EYE_IRIS = 0x55374d;
+const EYE_PUPIL = 0x2a1c2f;
+const BADGE_LETTER = 0xd9679a;
 const WHITE = 0xffffff;
 
-function skin(color: number, roughness = 0.38, clearcoat = 0.5) {
+function skin(color: number, roughness = 0.38, clearcoat = 0.6) {
   return new THREE.MeshPhysicalMaterial({
     color,
     roughness,
     metalness: 0,
     clearcoat,
-    clearcoatRoughness: 0.35,
+    clearcoatRoughness: 0.22,
+    envMapIntensity: 0.9,
   });
+}
+
+/** Squeezes a unit sphere into a pear: narrower on top, chubbier at the base. */
+function pear(geometry: THREE.BufferGeometry, amount = 0.1) {
+  const position = geometry.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const factor = 1 - amount * position.getY(i);
+    position.setX(i, position.getX(i) * factor);
+    position.setZ(i, position.getZ(i) * factor);
+  }
+  position.needsUpdate = true;
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/**
+ * Vertical cream-to-pink gradient for the body. A DataTexture (not a canvas)
+ * so it works during SSR and inside the offline preview renderer too.
+ */
+function bodyGradient(): THREE.DataTexture {
+  const height = 96;
+  const data = new Uint8Array(4 * height);
+  const top = new THREE.Color(SHELL_TOP);
+  const face = new THREE.Color(SHELL_FACE);
+  const low = new THREE.Color(SHELL_LOW);
+  const mixed = new THREE.Color();
+
+  for (let row = 0; row < height; row++) {
+    // texture row 0 maps to the bottom of the sphere
+    const t = row / (height - 1);
+    if (t < 0.35) {
+      mixed.copy(low).lerp(face, t / 0.35);
+    } else {
+      mixed.copy(face).lerp(top, (t - 0.35) / 0.65);
+    }
+    data[row * 4] = Math.round(mixed.r * 255);
+    data[row * 4 + 1] = Math.round(mixed.g * 255);
+    data[row * 4 + 2] = Math.round(mixed.b * 255);
+    data[row * 4 + 3] = 255;
+  }
+
+  const texture = new THREE.DataTexture(data, 1, height, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 export function createMascot(mood: MascotMood): MascotModel {
@@ -63,195 +120,253 @@ export function createMascot(mood: MascotMood): MascotModel {
     return item;
   };
 
-  const shellMaterial = keep(skin(SHELL, 0.42, 0.45));
-  const hoodMaterial = keep(skin(HOOD, 0.3, 0.75));
-  hoodMaterial.side = THREE.DoubleSide;
-  const hoodDeepMaterial = keep(skin(HOOD_DEEP, 0.3, 0.7));
-  const hemMaterial = keep(skin(HEM, 0.5, 0.3));
-  hemMaterial.side = THREE.DoubleSide;
-  const limbMaterial = keep(skin(LIMB, 0.34, 0.6));
+  const shellMaterial = keep(
+    new THREE.MeshPhysicalMaterial({
+      map: keep(bodyGradient()),
+      roughness: 0.46,
+      metalness: 0,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.3,
+      envMapIntensity: 0.85,
+    }),
+  );
+  const hoodMaterial = keep(skin(HOOD, 0.26, 0.85));
+  const hoodRimMaterial = keep(skin(HOOD_DEEP, 0.28, 0.8));
+  const limbMaterial = keep(skin(LIMB, 0.34, 0.65));
   const bootMaterial = keep(
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshPhysicalMaterial({
       color: BOOT,
-      roughness: 0.55,
-      metalness: 0.15,
+      roughness: 0.45,
+      metalness: 0.1,
+      clearcoat: 0.4,
+      clearcoatRoughness: 0.35,
     }),
   );
-  const blushMaterial = keep(skin(BLUSH, 0.85, 0.05));
-  const noseMaterial = keep(skin(NOSE, 0.5, 0.3));
-  const eyeMaterial = keep(
-    new THREE.MeshStandardMaterial({
-      color: EYE,
-      roughness: 0.12,
-      metalness: 0.05,
+  const blushMaterial = keep(
+    new THREE.MeshPhysicalMaterial({
+      color: BLUSH,
+      roughness: 0.7,
+      clearcoat: 0.2,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
     }),
   );
+  const noseMaterial = keep(skin(NOSE, 0.42, 0.4));
+  const eyeOuterMaterial = keep(skin(EYE_OUTER, 0.12, 1));
+  const irisMaterial = keep(skin(EYE_IRIS, 0.2, 0.9));
+  const pupilMaterial = keep(skin(EYE_PUPIL, 0.08, 1));
   const glintMaterial = keep(new THREE.MeshBasicMaterial({ color: WHITE }));
-  const whiteMaterial = keep(skin(WHITE, 0.45, 0.3));
-  const badgeMaterial = keep(skin(BADGE, 0.55, 0.2));
+  const whiteMaterial = keep(skin(WHITE, 0.4, 0.35));
+  const badgeMaterial = keep(skin(BADGE_LETTER, 0.45, 0.3));
+
+  const BODY_Y = 0.1;
+  const BODY_SCALE = new THREE.Vector3(1, 1.16, 0.96);
 
   // ---- Egg body ---------------------------------------------------------
-  const shellGeometry = keep(new THREE.SphereGeometry(1, 64, 48));
-  const shell = new THREE.Mesh(shellGeometry, shellMaterial);
-  shell.scale.set(1, 1.12, 0.95);
-  shell.position.y = 0.12;
+  const shell = new THREE.Mesh(
+    keep(pear(new THREE.SphereGeometry(1, 72, 54), 0.1)),
+    shellMaterial,
+  );
+  shell.scale.copy(BODY_SCALE);
+  shell.position.y = BODY_Y;
   bob.add(shell);
 
   // ---- Pink hood --------------------------------------------------------
-  const hoodGeometry = keep(
-    new THREE.SphereGeometry(1, 64, 48, 0, Math.PI * 2, 0, 0.82),
-  );
-  const hood = new THREE.Mesh(hoodGeometry, hoodMaterial);
-  hood.scale.set(1.02, 1.135, 0.975);
-  hood.position.y = 0.12;
-  bob.add(hood);
+  // Slightly tipped forward so the brim sits low over the brow at the front
+  // and rides higher at the back, like the reference.
+  const hoodGroup = new THREE.Group();
+  hoodGroup.position.y = BODY_Y;
+  hoodGroup.rotation.x = 0.11;
+  hoodGroup.scale.set(1.012, 1.166, 1.006);
+  bob.add(hoodGroup);
 
-  // The brim dips to a little peak at the front, like the reference.
-  const brimGeometry = keep(new THREE.SphereGeometry(0.24, 32, 24));
-  const brim = new THREE.Mesh(brimGeometry, hoodMaterial);
-  brim.scale.set(1.45, 0.7, 0.55);
-  brim.position.set(0, 0.875, 0.63);
-  bob.add(brim);
-
-  // Soft pink hem around the bottom of the egg.
-  const hemGeometry = keep(
-    new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 2.35, 0.79),
+  const CAP_ANGLE = 1.12;
+  const hood = new THREE.Mesh(
+    keep(
+      pear(
+        new THREE.SphereGeometry(1, 72, 48, 0, Math.PI * 2, 0, CAP_ANGLE),
+        0.1,
+      ),
+    ),
+    hoodMaterial,
   );
-  const hem = new THREE.Mesh(hemGeometry, hemMaterial);
-  hem.scale.set(1.008, 1.125, 0.958);
-  hem.position.y = 0.12;
-  bob.add(hem);
+  hoodMaterial.side = THREE.DoubleSide;
+  hoodGroup.add(hood);
 
   // ---- Face -------------------------------------------------------------
   const eyes = new THREE.Group();
   bob.add(eyes);
 
-  const eyeGeometry = keep(new THREE.SphereGeometry(0.235, 40, 32));
-  const glintGeometry = keep(new THREE.SphereGeometry(0.072, 18, 14));
-  const glintSmallGeometry = keep(new THREE.SphereGeometry(0.036, 14, 12));
+  const eyeOuterGeometry = keep(new THREE.SphereGeometry(0.228, 48, 36));
+  const pupilGeometry = keep(new THREE.SphereGeometry(0.128, 36, 28));
+  const glintGeometry = keep(new THREE.SphereGeometry(0.068, 20, 16));
+  const glintSmallGeometry = keep(new THREE.SphereGeometry(0.032, 16, 12));
+
+  const eyeGroups: THREE.Group[] = [];
 
   for (const direction of [-1, 1]) {
-    const eye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-    eye.scale.set(1, 1.16, 0.52);
-    eye.position.set(0.38 * direction, 0.4, 0.83);
-    eyes.add(eye);
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(0.345 * direction, 0.385, 0.855);
+    eyes.add(eyeGroup);
+    eyeGroups.push(eyeGroup);
+
+    const outer = new THREE.Mesh(eyeOuterGeometry, eyeOuterMaterial);
+    outer.scale.set(1, 1.26, 0.6);
+    eyeGroup.add(outer);
+
+    const iris = new THREE.Mesh(pupilGeometry, irisMaterial);
+    iris.scale.set(1, 1.18, 0.34);
+    iris.position.z = 0.086;
+    eyeGroup.add(iris);
 
     const glint = new THREE.Mesh(glintGeometry, glintMaterial);
-    glint.position.set(0.062 * direction, 0.085, 0.1);
-    eye.add(glint);
+    glint.position.set(0.074 * direction, 0.112, 0.122);
+    eyeGroup.add(glint);
 
     const glintSmall = new THREE.Mesh(glintSmallGeometry, glintMaterial);
-    glintSmall.position.set(-0.07 * direction, -0.085, 0.1);
-    eye.add(glintSmall);
+    glintSmall.position.set(-0.084 * direction, -0.094, 0.13);
+    eyeGroup.add(glintSmall);
   }
 
   const nose = new THREE.Mesh(
-    keep(new THREE.SphereGeometry(0.072, 24, 18)),
+    keep(new THREE.SphereGeometry(0.07, 28, 20)),
     noseMaterial,
   );
-  nose.scale.set(1.35, 0.95, 0.7);
-  nose.position.set(0, 0.16, 0.98);
+  nose.scale.set(1.4, 0.95, 0.85);
+  nose.position.set(0, 0.135, 0.945);
   bob.add(nose);
 
   const mouth = new THREE.Mesh(
-    keep(new THREE.TorusGeometry(0.105, 0.019, 10, 28, Math.PI)),
-    eyeMaterial,
+    keep(new THREE.TorusGeometry(0.098, 0.021, 12, 32, Math.PI)),
+    pupilMaterial,
   );
-  mouth.position.set(0, 0.02, 0.97);
+  mouth.position.set(0, 0.03, 0.945);
   mouth.rotation.z = Math.PI;
   bob.add(mouth);
 
-  const blushGeometry = keep(new THREE.SphereGeometry(0.15, 28, 20));
+  const blushGeometry = keep(new THREE.SphereGeometry(0.175, 32, 22));
   for (const direction of [-1, 1]) {
     const blush = new THREE.Mesh(blushGeometry, blushMaterial);
-    blush.scale.set(1, 0.66, 0.3);
-    blush.position.set(0.57 * direction, 0.03, 0.74);
+    blush.scale.set(1, 0.62, 0.24);
+    blush.position.set(0.555 * direction, 0.005, 0.765);
     bob.add(blush);
   }
 
   // ---- "P" badge on the belly ------------------------------------------
-  const plate = new THREE.Mesh(
-    keep(new RoundedBoxGeometry(0.38, 0.44, 0.1, 4, 0.09)),
+  // The plate is a patch of the same egg surface, floated a hair proud of the
+  // shell, so it hugs the curve and can never be swallowed by the body.
+  const PATCH_THETA = Math.PI / 2 + 0.5;
+  const patch = new THREE.Mesh(
+    keep(
+      pear(
+        new THREE.SphereGeometry(
+          1,
+          64,
+          32,
+          Math.PI / 2 - 0.23,
+          0.46,
+          PATCH_THETA - 0.19,
+          0.38,
+        ),
+        0.1,
+      ),
+    ),
     whiteMaterial,
   );
-  plate.position.set(0, -0.46, 0.77);
-  plate.rotation.x = -0.12;
-  bob.add(plate);
+  patch.scale.set(1.012, 1.174, 0.972);
+  patch.position.y = BODY_Y;
+  bob.add(patch);
 
+  const patchY = Math.cos(PATCH_THETA);
+  const patchTaper = 1 - 0.1 * patchY;
+  const LETTER_Y = BODY_Y + patchY * 1.174;
+  const LETTER_Z = Math.sin(PATCH_THETA) * 0.972 * patchTaper * 1.012 + 0.004;
+  const LETTER_TILT = -(PATCH_THETA - Math.PI / 2);
+
+  const letter = new THREE.Group();
+  letter.position.set(0, LETTER_Y, LETTER_Z);
+  letter.rotation.x = LETTER_TILT;
+  bob.add(letter);
+
+  // The "P": a chunky capsule stem with a ring for the bowl. The ring's left
+  // side hides inside the stem, so it reads as a proper letter with a counter.
   const stem = new THREE.Mesh(
-    keep(new RoundedBoxGeometry(0.07, 0.26, 0.07, 3, 0.03)),
+    keep(new THREE.CapsuleGeometry(0.024, 0.25, 8, 20)),
     badgeMaterial,
   );
-  stem.position.set(-0.06, -0.47, 0.84);
-  bob.add(stem);
+  stem.position.set(-0.072, 0, 0.088);
+  stem.scale.z = 0.55;
+  letter.add(stem);
 
   const bowl = new THREE.Mesh(
-    keep(new THREE.TorusGeometry(0.077, 0.034, 10, 24, Math.PI)),
+    keep(new THREE.TorusGeometry(0.05, 0.022, 16, 44)),
     badgeMaterial,
   );
-  bowl.position.set(-0.06, -0.38, 0.84);
-  bowl.rotation.z = -Math.PI / 2;
-  bob.add(bowl);
+  bowl.position.set(-0.012, 0.099, 0.088);
+  bowl.scale.z = 0.55;
+  letter.add(bowl);
 
   // ---- Mitten arms ------------------------------------------------------
   const arms: THREE.Group[] = [];
-  const armGeometry = keep(new THREE.CapsuleGeometry(0.115, 0.18, 6, 18));
-  const mittenGeometry = keep(new THREE.SphereGeometry(0.145, 26, 20));
+  const armGeometry = keep(new THREE.CapsuleGeometry(0.125, 0.17, 8, 24));
+  const mittenGeometry = keep(new THREE.SphereGeometry(0.142, 32, 24));
 
   for (const direction of [-1, 1]) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.9 * direction, -0.06, 0.13);
-    shoulder.rotation.z = -0.16 * direction;
+    shoulder.position.set(0.965 * direction, -0.1, 0.1);
+    shoulder.rotation.z = -0.3 * direction;
 
     const arm = new THREE.Mesh(armGeometry, limbMaterial);
-    arm.position.y = -0.16;
+    arm.position.y = -0.17;
     shoulder.add(arm);
 
     const mitten = new THREE.Mesh(mittenGeometry, limbMaterial);
-    mitten.position.y = -0.34;
-    mitten.scale.set(1, 1.12, 0.9);
+    mitten.position.y = -0.33;
+    mitten.scale.set(0.96, 1.06, 0.9);
     shoulder.add(mitten);
 
     bob.add(shoulder);
     arms.push(shoulder);
   }
 
-  // ---- Stubby legs and boots -------------------------------------------
-  const legGeometry = keep(new THREE.CapsuleGeometry(0.13, 0.12, 6, 18));
-  const bootGeometry = keep(new RoundedBoxGeometry(0.3, 0.21, 0.38, 4, 0.08));
+  // ---- Chubby legs and boots -------------------------------------------
+  const legGeometry = keep(new THREE.CapsuleGeometry(0.155, 0.13, 8, 24));
+  const bootGeometry = keep(new RoundedBoxGeometry(0.33, 0.24, 0.43, 5, 0.11));
 
   for (const direction of [-1, 1]) {
     const leg = new THREE.Mesh(legGeometry, limbMaterial);
-    leg.position.set(0.33 * direction, -1.02, 0.02);
+    leg.position.set(0.325 * direction, -0.99, 0.03);
     bob.add(leg);
 
     const boot = new THREE.Mesh(bootGeometry, bootMaterial);
-    boot.position.set(0.33 * direction, -1.19, 0.05);
+    boot.position.set(0.325 * direction, -1.2, 0.06);
+    boot.rotation.y = 0.1 * direction;
     bob.add(boot);
   }
 
   // ---- Map pin with a hole ---------------------------------------------
   const pin = new THREE.Group();
-  pin.position.set(0, 1.78, 0);
+  pin.position.set(0, 1.79, 0);
   bob.add(pin);
 
   const ring = new THREE.Mesh(
-    keep(new THREE.TorusGeometry(0.13, 0.058, 16, 36)),
-    hoodDeepMaterial,
+    keep(new THREE.TorusGeometry(0.132, 0.062, 20, 44)),
+    hoodRimMaterial,
   );
   pin.add(ring);
 
   const pinTip = new THREE.Mesh(
-    keep(new THREE.ConeGeometry(0.185, 0.34, 36)),
-    hoodDeepMaterial,
+    keep(new THREE.ConeGeometry(0.192, 0.36, 44)),
+    hoodRimMaterial,
   );
-  pinTip.position.y = -0.24;
+  pinTip.position.y = -0.245;
   pinTip.rotation.x = Math.PI;
   pin.add(pinTip);
 
   // ---- Ground -----------------------------------------------------------
-  const shadow = createBlobShadow(0.98, 0.22);
-  shadow.position.y = -1.31;
+  const shadow = createBlobShadow(1.0, 0.2);
+  shadow.position.y = -1.33;
   root.add(shadow);
 
   // ---- Animation --------------------------------------------------------
@@ -282,18 +397,21 @@ export function createMascot(mood: MascotMood): MascotModel {
     }
 
     // Breathe, bob and lean toward the pointer.
-    const leanTarget = pointer.x * 0.18;
+    const leanTarget = pointer.x * 0.16;
     lean += (leanTarget - lean) * Math.min(1, dt * 5);
 
     bob.rotation.y = lean;
     bob.rotation.z =
       Math.sin(idle * 1.15) * 0.02 + (jump >= 0 ? hop * 0.05 : 0);
-    bob.position.y = Math.sin(idle * 1.55) * 0.055 + hop;
+    bob.position.y = Math.sin(idle * 1.55) * 0.05 + hop;
 
     const squash = 1 - hop * 0.11;
-    shell.scale.set(1 / squash, 1.12 * squash, 0.95 / squash);
-    hood.scale.set(1.02 / squash, 1.135 * squash, 0.975 / squash);
-    hem.scale.set(1.008 / squash, 1.125 * squash, 0.958 / squash);
+    shell.scale.set(
+      BODY_SCALE.x / squash,
+      BODY_SCALE.y * squash,
+      BODY_SCALE.z / squash,
+    );
+    hoodGroup.scale.set(1.012 / squash, 1.166 * squash, 1.006 / squash);
 
     // Blink: shut the eyes for a beat every few seconds.
     if (!reduced) {
@@ -309,7 +427,10 @@ export function createMascot(mood: MascotMood): MascotModel {
     }
 
     const squint = jump >= 0 ? 1 - Math.sin(jumpProgress * Math.PI) * 0.5 : 1;
-    eyes.scale.y = blinkFor > 0 ? 0.1 : squint;
+    const eyelid = blinkFor > 0 ? 0.08 : squint;
+    eyeGroups.forEach((eyeGroup) => {
+      eyeGroup.scale.y = eyelid;
+    });
 
     // Arms: the right one greets, waves, pats the badge or points the way.
     const waving = currentMood === "wave";
@@ -321,10 +442,10 @@ export function createMascot(mood: MascotMood): MascotModel {
 
     arms.forEach((shoulder, index) => {
       const isRight = index === 1;
-      const base = 0.16 * (isRight ? 1 : -1);
+      const base = 0.3 * (isRight ? 1 : -1);
 
       if (waving && isRight) {
-        shoulder.rotation.z = 1.95 + Math.sin(idle * 8.5) * 0.3;
+        shoulder.rotation.z = 2.0 + Math.sin(idle * 8.5) * 0.28;
         shoulder.rotation.x = -0.15;
         return;
       }
@@ -343,8 +464,8 @@ export function createMascot(mood: MascotMood): MascotModel {
       }
 
       if (pointing && isRight) {
-        shoulder.rotation.z = 1.15;
-        shoulder.rotation.x = -0.75;
+        shoulder.rotation.z = 1.16;
+        shoulder.rotation.x = -0.7;
         return;
       }
 
@@ -354,7 +475,7 @@ export function createMascot(mood: MascotMood): MascotModel {
     });
 
     pin.position.y =
-      1.78 - pinDip * 0.16 + Math.sin(idle * 2.05) * 0.1 + hop * 0.25;
+      1.79 - pinDip * 0.16 + Math.sin(idle * 2.05) * 0.1 + hop * 0.25;
     pin.rotation.z = Math.sin(idle * 1.3) * 0.06;
   }
 

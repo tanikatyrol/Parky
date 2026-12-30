@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 /**
  * Small shared harness around a three.js WebGL renderer.
@@ -37,6 +38,8 @@ export type StageOptions = {
   setup?: (scene: THREE.Scene) => void;
   /** Called on a quick pointer down/up without a drag. */
   onTap?: () => void;
+  /** Adds the soft studio environment map (glossy reflections). Default true. */
+  environment?: boolean;
   onFrame: (frame: StageFrame) => void;
 };
 
@@ -92,6 +95,18 @@ export function runStage(
   }
 
   const scene = new THREE.Scene();
+
+  // Soft studio reflections: this is what makes the toy materials read as
+  // glossy plastic rather than flat colour.
+  let environmentTarget: THREE.WebGLRenderTarget | null = null;
+  let pmrem: THREE.PMREMGenerator | null = null;
+  if (options.environment !== false) {
+    pmrem = new THREE.PMREMGenerator(renderer);
+    environmentTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = environmentTarget.texture;
+    scene.environmentIntensity = 0.65;
+  }
+
   const camera = new THREE.PerspectiveCamera(options.fov ?? 34, 1, 0.1, 100);
   camera.position.set(...(options.position ?? [0, 0.6, 6.4]));
   const target = new THREE.Vector3(...(options.lookAt ?? [0, 0, 0]));
@@ -269,6 +284,8 @@ export function runStage(
     canvas.removeEventListener("pointercancel", onPointerUp);
     canvas.removeEventListener("pointerleave", onPointerLeave);
     disposeObject(scene);
+    environmentTarget?.dispose();
+    pmrem?.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();
@@ -323,10 +340,10 @@ export function addStudioLights(
 ) {
   const key = options.key ?? 2.1;
 
-  const hemisphere = new THREE.HemisphereLight(0xffffff, 0xffc9dd, 1.15);
+  const hemisphere = new THREE.HemisphereLight(0xffffff, 0xffc9dd, 0.85);
   scene.add(hemisphere);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, key);
+  const keyLight = new THREE.DirectionalLight(0xffffff, key * 0.85);
   keyLight.position.set(3.4, 5.6, 4.2);
   scene.add(keyLight);
 
