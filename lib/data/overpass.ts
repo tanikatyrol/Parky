@@ -1,0 +1,216 @@
+import {
+  ALL_DAY,
+  COVERED,
+  EV,
+  FALLBACK_LOTS,
+  NEARBY_ORIGIN,
+  NEARBY_RADIUS_M,
+  OPEN_AIR,
+  type LatLng,
+  type NearbyFeature,
+  type NearbyFeed,
+  type NearbyLot,
+} from "./nearby";
+
+/**
+ * Real parking around a point, read from OpenStreetMap through Overpass.
+ * Everything here is defensive: a slow or unhappy mirror, a missing tag or a
+ * timeout all fall back to the curated list rather than an empty screen.
+ */
+
+const ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+];
+
+const TIMEOUT_MS = 7000;
+const MAX_LOTS = 14;
+
+type OsmTags = Record<string, string | undefined>;
+
+type OsmElement = {
+  type: "node" | "way" | "relation";
+  id: number;
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  tags?: OsmTags;
+};
+
+function query(center: LatLng, radius: number) {
+  const around = `(around:${Math.round(radius)},${center.lat},${center.lng})`;
+  return `[out:json][timeout:20];
+(
+  node["amenity"="parking"]${around};
+  way["amenity"="parking"]${around};
+  relation["amenity"="parking"]${around};
+);
+out center tags 200;`;
+}
+
+function numberFrom(value: string | undefined) {
+  if (!value) return undefined;
+  const parsed = Number.parseInt(value.replace(/[^0-9]/g, ""), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function isCovered(tags: OsmTags) {
+  const kind = (tags.parking ?? "").toLowerCase();
+  if (
+    [
+      "multi-storey",
+      "underground",
+      "roofed",
+      "building",
+      "garage_boxes",
+    ].includes(kind)
+  ) {
+    return true;
+  }
+  if (tags.covered === "yes") return true;
+  const coveredRatio = tags["parking:covered"] ?? "";
+  return /^(yes|all)/.test(coveredRatio);
+}
+
+function isOpenAir(tags: OsmTags) {
+  const kind = (tags.parking ?? "").toLowerCase();
+  return kind === "surface" || kind === "street_side" || kind === "lane";
+}
+
+function hasCharging(tags: OsmTags) {
+  if (Number(tags["capacity:charging"] ?? 0) > 0) return true;
+  if (tags["parking:charging"] === "yes") return true;
+  return Object.keys(tags).some((key) => key.startsWith("socket:"));
+}
+
+function isAllDay(tags: OsmTags) {
+  return (tags.opening_hours ?? "").replace(/\s/g, "").includes("24/7");
+}
+
+function feeFrom(tags: OsmTags): NearbyLot["fee"] {
+  if (tags.fee === "no") return "free";
+  if (tags.fee === "yes") return "paid";
+  return undefined;
+}
+
+/** The free-text price OSM keeps, e.g. "RM 2.00 per hour". */
+function rateFrom(tags: OsmTags) {
+  const raw = tags.charge ?? tags["fee:hourly"] ?? tags["parking:fee"];
+  if (!raw || raw === "yes" || raw === "no") return undefined;
+  return raw.replace(/\s+/g, " ").trim().slice(0, 32);
+}
+
+function coordsOf(element: OsmElement): LatLng | null {
+  if (typeof element.lat === "number" && typeof element.lon === "number") {
+    return { lat: element.lat, lng: element.lon };
+  }
+  if (element.center) {
+    return { lat: element.center.lat, lng: element.center.lon };
+  }
+  return null;
+}
+
+/** Pure parser so the OSM shape can be tested without the network. */
+export function parseParkingElements(elements: OsmElement[]): NearbyLot[] {
+  const byName = new Map<string, NearbyLot>();
+
+  for (const element of elements) {
+    const tags = element.tags ?? {};
+    const name = (tags.name ?? tags.operator ?? "").trim();
+    const point = coordsOf(element);
+    if (!name || !point) continue;
+
+    const features: NearbyFeature[] = [];
+    const lotTags: NearbyLot["tags"] = [];
+
+    if (isCovered(tags)) {
+      features.push(COVERED);
+      lotTags.push("covered");
+    } else if (isOpenAir(tags)) {
+      features.push(OPEN_AIR);
+    }
+    if (hasCharging(tags)) {
+      features.push(EV);
+      lotTags.push("ev");
+    }
+    if (isAllDay(tags)) {
+      features.push(ALL_DAY);
+      lotTags.push("24h");
+    }
+
+    const lot: NearbyLot = {
+      id: `osm-${element.type}-${element.id}`,
+      name,
+      lat: point.lat,
+      lng: point.lng,
+      capacity: numberFrom(tags.capacity),
+      rate: rateFrom(tags),
+      fee: feeFrom(tags),
+      features,
+      tags: lotTags,
+      source: "osm",
+    };
+
+    // The same mall often appears as a node, a way and a relation; keep the
+    // richest record per name.
+    const key = name.toLowerCase();
+    const score = (candidate: NearbyLot) =>
+      (candidate.capacity ?? 0) + candidate.features.length * 25;
+    const existing = byName.get(key);
+    if (!existing || score(lot) > score(existing)) byName.set(key, lot);
+  }
+
+  return [...byName.values()]
+    .sort(
+      (a, b) =>
+        (b.capacity ?? 0) - (a.capacity ?? 0) || a.name.localeCompare(b.name),
+    )
+    .slice(0, MAX_LOTS);
+}
+
+async function askMirror(endpoint: string, center: LatLng, radius: number) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "user-agent": "PARKY/1.0 (getparky.vercel.app)",
+      },
+      body: new URLSearchParams({ data: query(center, radius) }).toString(),
+      signal: controller.signal,
+      next: { revalidate: 3600, tags: ["nearby-parking"] },
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as { elements?: OsmElement[] };
+    if (!Array.isArray(payload.elements)) return null;
+    return parseParkingElements(payload.elements);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Live parking around `center`. Cached for an hour per point in the Next data
+ * cache, so a page view costs at most one upstream read.
+ */
+export async function fetchNearbyLots(
+  center: LatLng = NEARBY_ORIGIN,
+  radius: number = NEARBY_RADIUS_M,
+): Promise<NearbyFeed> {
+  for (const endpoint of ENDPOINTS) {
+    const lots = await askMirror(endpoint, center, radius);
+    if (lots && lots.length > 0) {
+      return { lots, source: "osm", updatedAt: new Date().toISOString() };
+    }
+  }
+
+  return {
+    lots: FALLBACK_LOTS,
+    source: "curated",
+    updatedAt: new Date().toISOString(),
+  };
+}

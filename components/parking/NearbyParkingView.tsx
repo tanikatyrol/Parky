@@ -1,63 +1,53 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { NearbyMap } from "@/components/parking/NearbyMap";
 import {
+  formatCapacity,
+  formatDistance,
+  distanceMeters,
   NEARBY_FILTERS,
+  NEARBY_ORIGIN,
+  NEARBY_ORIGIN_LABEL,
+  type LatLng,
+  type NearbyFeed,
   type NearbyFilter,
   type NearbyLot,
 } from "@/lib/data/nearby";
 
-const MOBILE_GRID = {
-  backgroundImage:
-    "linear-gradient(to right, #F2D6E0 1px, transparent 1px), linear-gradient(to bottom, #F2D6E0 1px, transparent 1px)",
-  backgroundSize: "20% 33.333%",
-};
+type RankedLot = NearbyLot & { distanceM: number };
 
-const DESKTOP_GRID = {
-  backgroundImage:
-    "linear-gradient(to right, #F2D6E0 1px, transparent 1px), linear-gradient(to bottom, #F2D6E0 1px, transparent 1px)",
-  backgroundSize: "16.666% 25%",
-};
-
-function MapPill({
-  label,
-  solid = false,
-  size = "sm",
-}: {
-  label: string;
-  solid?: boolean;
-  size?: "sm" | "md";
-}) {
-  const sizing =
-    size === "md"
-      ? "gap-1.5 px-4 py-2 font-sans text-label-lg"
-      : "gap-1 px-3 py-1.5 font-sans text-label-sm";
-  return (
-    <span
-      className={`inline-flex items-center rounded-full shadow-ambient ${sizing} ${
-        solid ? "bg-berry text-white" : "bg-surface text-berry"
-      }`}
-    >
-      <Icon name="pin" className="h-4 w-4" strokeWidth={2} />
-      {label}
-    </span>
-  );
-}
-
-function metaLine(lot: NearbyLot, variant: "short" | "long") {
+function metaLine(lot: RankedLot, variant: "short" | "long") {
   const features = lot.features.map((f) =>
     variant === "short" ? f.short : f.label,
   );
-  return [`${lot.distance} away`, ...features].join(" • ");
+  return [formatDistance(lot.distanceM) + " away", ...features].join(" • ");
 }
 
-function NearbyCard({ lot }: { lot: NearbyLot }) {
-  const plenty = lot.baysFree >= 30;
+function feeLabel(lot: NearbyLot) {
+  if (lot.rate) return lot.rate;
+  if (lot.fee === "free") return "Free parking";
+  if (lot.fee === "paid") return "Paid parking";
+  return "Fee not listed";
+}
 
+function NearbyCard({
+  lot,
+  selected,
+  onSelect,
+}: {
+  lot: RankedLot;
+  selected: boolean;
+  onSelect: (id: string) => void;
+}) {
   return (
-    <article className="flex flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md shadow-card">
+    <article
+      className={`flex flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md transition-shadow duration-[140ms] ${
+        selected ? "shadow-ambient ring-2 ring-berry" : "shadow-card"
+      }`}
+    >
       <div className="flex items-start justify-between gap-gutter-sm">
         <div className="min-w-0">
           <h2 className="font-sans text-title-md text-ink">{lot.name}</h2>
@@ -68,51 +58,154 @@ function NearbyCard({ lot }: { lot: NearbyLot }) {
             {metaLine(lot, "long")}
           </p>
         </div>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-0.5 font-sans text-label-sm tabular-nums ${
-            plenty ? "bg-success text-ink" : "bg-pale text-berry"
-          }`}
-        >
-          {lot.baysFree} bays free
-        </span>
+        {lot.capacity ? (
+          <span className="shrink-0 rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm tabular-nums text-berry">
+            {formatCapacity(lot.capacity)}
+          </span>
+        ) : null}
       </div>
 
       <div className="flex items-center justify-between gap-gutter-sm border-t border-line pt-2">
         <span className="font-mono text-mono-md tabular-nums text-berry">
-          {lot.rate}
+          {feeLabel(lot)}
         </span>
-        <Link
-          href={`/parking/save?place=${encodeURIComponent(lot.name)}`}
-          className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-4 font-sans text-label-sm transition-colors duration-[120ms] lg:gap-1.5 ${
-            lot.featured
-              ? "bg-berry text-white hover:bg-berry-600"
-              : "bg-pale text-berry hover:bg-pale-high"
-          }`}
-        >
-          <Icon name="add-location" className="h-4 w-4" strokeWidth={2} />
-          Park &amp; Save
-        </Link>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onSelect(lot.id)}
+            aria-label={`Show ${lot.name} on the map`}
+            aria-pressed={selected}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-pale text-berry transition-colors duration-[120ms] hover:bg-pale-high"
+          >
+            <Icon name="pin" className="h-4 w-4" strokeWidth={2} />
+          </button>
+          <Link
+            href={`/parking/save?place=${encodeURIComponent(lot.name)}`}
+            className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-berry px-4 font-sans text-label-sm text-white transition-colors duration-[120ms] hover:bg-berry-600 lg:gap-1.5"
+          >
+            <Icon name="add-location" className="h-4 w-4" strokeWidth={2} />
+            Park &amp; Save
+          </Link>
+        </div>
       </div>
     </article>
   );
 }
 
-export function NearbyParkingView({ lots }: { lots: NearbyLot[] }) {
+function SourceNote({ feed, loading }: { feed: NearbyFeed; loading: boolean }) {
+  const live = feed.source === "osm";
+  return (
+    <p className="flex items-center gap-1.5 font-sans text-label-sm text-ink-variant">
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 rounded-full ${
+          loading ? "bg-pink" : live ? "bg-success" : "bg-ink-secondary"
+        }`}
+      />
+      {loading
+        ? "Finding car parks near you…"
+        : live
+          ? `Live from OpenStreetMap · ${feed.lots.length} car parks in range`
+          : "Offline list — OpenStreetMap is unreachable right now"}
+    </p>
+  );
+}
+
+export function NearbyParkingView({ feed: initialFeed }: { feed: NearbyFeed }) {
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<NearbyFilter>("all");
+  const [position, setPosition] = useState<LatLng | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationOff, setLocationOff] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The server renders the Mid Valley feed; once we know where the visitor is,
+  // we ask for the car parks around them instead.
+  const [feed, setFeed] = useState<NearbyFeed>(initialFeed);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const locate = useCallback(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocationOff(true);
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (result) => {
+        setPosition({
+          lat: result.coords.latitude,
+          lng: result.coords.longitude,
+        });
+        setLocating(false);
+        setLocationOff(false);
+      },
+      () => {
+        setLocating(false);
+        setLocationOff(true);
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
+    );
+  }, []);
+
+  // Distances are real: measured from the visitor when the browser allows it,
+  // otherwise from Mid Valley City.
+  useEffect(() => {
+    locate();
+  }, [locate]);
+
+  useEffect(() => {
+    if (!position) return;
+    if (distanceMeters(position, NEARBY_ORIGIN) < 600) return;
+
+    const controller = new AbortController();
+    setRefreshing(true);
+    fetch(
+      `/api/nearby?lat=${position.lat.toFixed(4)}&lng=${position.lng.toFixed(4)}`,
+      { signal: controller.signal },
+    )
+      .then((response) =>
+        response.ok ? (response.json() as Promise<NearbyFeed>) : null,
+      )
+      .then((next) => {
+        if (next && Array.isArray(next.lots) && next.lots.length > 0) {
+          setFeed(next);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => setRefreshing(false));
+
+    return () => controller.abort();
+  }, [position]);
+
+  const origin = position ?? NEARBY_ORIGIN;
+
+  const ranked = useMemo<RankedLot[]>(
+    () =>
+      feed.lots
+        .map((lot) => ({
+          ...lot,
+          distanceM: distanceMeters(origin, lot),
+        }))
+        .sort((a, b) => a.distanceM - b.distanceM),
+    [feed.lots, origin],
+  );
 
   const needle = query.trim().toLowerCase();
-  const visible = lots.filter((lot) => {
+  const visible = ranked.filter((lot) => {
     const matchesFilter = filter === "all" || lot.tags.includes(filter);
     if (!matchesFilter) return false;
     if (!needle) return true;
     return (
       lot.name.toLowerCase().includes(needle) ||
       lot.tags.some((tag) => tag.includes(needle)) ||
-      lot.features.some((f) => f.label.toLowerCase().includes(needle))
+      lot.features.some((f) => f.label.toLowerCase().includes(needle)) ||
+      (lot.rate ?? "").toLowerCase().includes(needle)
     );
   });
+
+  const selected = visible.find((lot) => lot.id === selectedId) ?? null;
+  const closest = visible[0];
+  const originLabel = position ? "you" : NEARBY_ORIGIN_LABEL;
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -131,30 +224,42 @@ export function NearbyParkingView({ lots }: { lots: NearbyLot[] }) {
               <span className="hidden lg:inline">Find Nearby Parking</span>
             </h1>
             <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
-              <span className="lg:hidden">
-                Available bays around Mid Valley City
-              </span>
-              <span className="hidden lg:inline">
-                Live bay availability around Mid Valley City.
-              </span>
+              {`Real car parks around ${originLabel}, ranked by walking distance.`}
             </p>
           </div>
         </div>
 
-        <div className="relative w-full lg:w-72">
-          <Icon
-            name="search"
-            className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-secondary"
-          />
-          <input
-            id={searchId}
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search mall, street, or zone..."
-            aria-label="Search nearby parking"
-            className="min-h-12 w-full rounded-lg border border-line bg-surface pl-11 pr-4 font-sans text-body-md text-ink placeholder:text-ink-variant shadow-card focus:border-berry focus:outline-none focus:ring-2 focus:ring-pink/25"
-          />
+        <div className="flex w-full items-center gap-gutter-sm lg:w-auto">
+          <div className="relative min-w-0 flex-1 lg:w-72 lg:flex-none">
+            <Icon
+              name="search"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-secondary"
+            />
+            <input
+              id={searchId}
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search mall, street, or zone..."
+              aria-label="Search nearby parking"
+              className="min-h-12 w-full rounded-lg border border-line bg-surface pl-11 pr-4 font-sans text-body-md text-ink placeholder:text-ink-variant shadow-card focus:border-berry focus:outline-none focus:ring-2 focus:ring-pink/25"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={locate}
+            disabled={locating}
+            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 font-sans text-label-sm text-berry shadow-card transition-colors duration-[120ms] hover:bg-pale disabled:opacity-60"
+          >
+            <Icon name="pin" className="h-4 w-4" strokeWidth={2} />
+            <span className="hidden sm:inline">
+              {locating
+                ? "Locating…"
+                : position
+                  ? "Updated"
+                  : "Use my location"}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -186,33 +291,36 @@ export function NearbyParkingView({ lots }: { lots: NearbyLot[] }) {
       <div className="grid grid-cols-1 gap-gutter-lg lg:grid-cols-12 lg:items-start">
         <div className="flex flex-col gap-gutter-md lg:col-span-6">
           <section
-            aria-label="Nearby parking map"
-            className="relative flex h-44 w-full items-center justify-center overflow-hidden rounded-xl border border-line bg-surface shadow-card lg:h-80 lg:shadow-ambient"
+            aria-label="Map of nearby car parks"
+            className="relative overflow-hidden rounded-xl border border-line bg-surface shadow-card lg:shadow-ambient"
           >
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 opacity-40 lg:hidden"
-              style={MOBILE_GRID}
+            <NearbyMap
+              lots={visible}
+              origin={origin}
+              located={Boolean(position)}
+              selectedId={selected?.id ?? null}
+              onSelect={setSelectedId}
+              className="h-64 w-full sm:h-72 lg:h-[22rem]"
             />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 hidden opacity-40 lg:block"
-              style={DESKTOP_GRID}
-            />
-
-            <div className="relative z-10 flex items-center gap-gutter-lg lg:hidden">
-              <MapPill label="Mid Valley (42)" solid />
-              <MapPill label="Gardens (18)" />
-            </div>
-
-            <div className="relative z-10 hidden flex-col items-center gap-gutter-md lg:flex">
-              <MapPill label="Mid Valley Megamall • 42 bays" solid size="md" />
-              <div className="flex items-center gap-gutter-md">
-                <MapPill label="The Gardens (18)" />
-                <MapPill label="KL Eco City (31)" />
-              </div>
+            <div className="pointer-events-none absolute left-2 top-2 z-[500] rounded-full bg-surface/92 px-2.5 py-1 font-sans text-label-sm text-berry shadow-card backdrop-blur">
+              {position ? "You are here" : `Centred on ${NEARBY_ORIGIN_LABEL}`}
             </div>
           </section>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <SourceNote feed={feed} loading={refreshing} />
+            <span className="font-sans text-label-sm text-ink-secondary">
+              Map © OpenStreetMap · CARTO
+            </span>
+          </div>
+
+          {locationOff ? (
+            <p className="rounded-lg bg-pale px-3 py-2 font-sans text-label-sm text-berry">
+              Location is off, so distances are measured from{" "}
+              {NEARBY_ORIGIN_LABEL}. Turn on location to rank car parks around
+              you.
+            </p>
+          ) : null}
 
           <section
             aria-label="PARKY nearby tip"
@@ -231,7 +339,11 @@ export function NearbyParkingView({ lots }: { lots: NearbyLot[] }) {
                 PARKY Tip
               </span>
               <p className="font-sans text-body-md text-ink">
-                Mid Valley Zone Pink has the most open covered bays right now!
+                {closest
+                  ? `${closest.name} is the closest — ${formatDistance(
+                      closest.distanceM,
+                    )} away${closest.capacity ? `, ${formatCapacity(closest.capacity)}` : ""}.`
+                  : "No car parks in range right now. Try another search or clear the filter."}
               </p>
             </div>
           </section>
@@ -243,7 +355,12 @@ export function NearbyParkingView({ lots }: { lots: NearbyLot[] }) {
           className="flex flex-col gap-gutter-sm lg:col-span-6 lg:gap-gutter-md"
         >
           {visible.map((lot) => (
-            <NearbyCard key={lot.id} lot={lot} />
+            <NearbyCard
+              key={lot.id}
+              lot={lot}
+              selected={lot.id === selected?.id}
+              onSelect={setSelectedId}
+            />
           ))}
 
           {visible.length === 0 ? (
