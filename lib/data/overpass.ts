@@ -19,12 +19,21 @@ import {
  */
 
 const ENDPOINTS = [
-  "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
 ];
 
-const TIMEOUT_MS = 7000;
+/** Overpass is slow under load; give it room, then fall back to the save list. */
+const TIMEOUT_MS = 12000;
 const MAX_LOTS = 14;
+
+export type MirrorAttempt = {
+  endpoint: string;
+  ms: number;
+  status?: number;
+  error?: string;
+  lots?: number;
+};
 
 type OsmTags = Record<string, string | undefined>;
 
@@ -39,13 +48,14 @@ type OsmElement = {
 
 function query(center: LatLng, radius: number) {
   const around = `(around:${Math.round(radius)},${center.lat},${center.lng})`;
-  return `[out:json][timeout:20];
+  // Named car parks only: that is what the screen can actually show, and the
+  // name filter keeps the answer small enough to arrive quickly.
+  return `[out:json][timeout:25];
 (
-  node["amenity"="parking"]${around};
-  way["amenity"="parking"]${around};
-  relation["amenity"="parking"]${around};
+  nwr["amenity"="parking"]["name"]${around};
+  nwr["amenity"="parking"]["operator"]${around};
 );
-out center tags 200;`;
+out center tags 120;`;
 }
 
 function numberFrom(value: string | undefined) {
@@ -168,7 +178,13 @@ export function parseParkingElements(elements: OsmElement[]): NearbyLot[] {
     .slice(0, MAX_LOTS);
 }
 
-async function askMirror(endpoint: string, center: LatLng, radius: number) {
+async function askMirror(
+  endpoint: string,
+  center: LatLng,
+  radius: number,
+): Promise<{ lots: NearbyLot[] | null; attempt: MirrorAttempt }> {
+  const started = Date.now();
+  const attempt: MirrorAttempt = { endpoint, ms: 0 };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -176,20 +192,29 @@ async function askMirror(endpoint: string, center: LatLng, radius: number) {
       method: "POST",
       headers: {
         "content-type": "application/x-www-form-urlencoded",
-        "user-agent": "PARKY/1.0 (getparky.vercel.app)",
+        accept: "application/json",
+        "user-agent": "PARKY/1.0 (+https://getparky.vercel.app)",
       },
       body: new URLSearchParams({ data: query(center, radius) }).toString(),
       signal: controller.signal,
       next: { revalidate: 3600, tags: ["nearby-parking"] },
     });
-    if (!response.ok) return null;
+    attempt.status = response.status;
+    if (!response.ok) return { lots: null, attempt };
     const payload = (await response.json()) as { elements?: OsmElement[] };
-    if (!Array.isArray(payload.elements)) return null;
-    return parseParkingElements(payload.elements);
-  } catch {
-    return null;
+    if (!Array.isArray(payload.elements)) {
+      attempt.error = "no elements";
+      return { lots: null, attempt };
+    }
+    const lots = parseParkingElements(payload.elements);
+    attempt.lots = lots.length;
+    return { lots, attempt };
+  } catch (error) {
+    attempt.error = error instanceof Error ? error.message : "unknown";
+    return { lots: null, attempt };
   } finally {
     clearTimeout(timer);
+    attempt.ms = Date.now() - started;
   }
 }
 
@@ -201,16 +226,25 @@ export async function fetchNearbyLots(
   center: LatLng = NEARBY_ORIGIN,
   radius: number = NEARBY_RADIUS_M,
 ): Promise<NearbyFeed> {
+  const attempts: MirrorAttempt[] = [];
+
   for (const endpoint of ENDPOINTS) {
-    const lots = await askMirror(endpoint, center, radius);
+    const { lots, attempt } = await askMirror(endpoint, center, radius);
+    attempts.push(attempt);
     if (lots && lots.length > 0) {
-      return { lots, source: "osm", updatedAt: new Date().toISOString() };
+      return {
+        lots,
+        source: "osm",
+        attempts,
+        updatedAt: new Date().toISOString(),
+      };
     }
   }
 
   return {
     lots: FALLBACK_LOTS,
     source: "curated",
+    attempts,
     updatedAt: new Date().toISOString(),
   };
 }

@@ -26,6 +26,8 @@ export type NearbyFeed = {
   source: "osm" | "curated";
   /** ISO timestamp of when the upstream data was last read. */
   updatedAt: string;
+  /** Upstream diagnostics; only serialised by /api/nearby?debug=1. */
+  attempts?: unknown[];
 };
 
 /** Where the map centres and how far we look, until we know where you are. */

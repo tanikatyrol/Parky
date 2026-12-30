@@ -41,5 +41,7 @@ export async function GET(request: Request) {
   const feed = await fetchNearbyLots({ lat, lng }, RADIUS_M);
   if (feed.source === "osm") cache.set(key, { at: Date.now(), feed });
 
-  return NextResponse.json(feed, { headers: { "cache-control": "no-store" } });
+  const body =
+    params.get("debug") === "1" ? feed : { ...feed, attempts: undefined };
+  return NextResponse.json(body, { headers: { "cache-control": "no-store" } });
 }
