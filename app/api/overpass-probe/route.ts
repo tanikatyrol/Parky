@@ -2,11 +2,50 @@ import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const TARGETS = [
-  "https://overpass-api.de/api/status",
-  "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%3Bnode(1)%3Bout%3B",
-  "https://overpass.kumi.systems/api/status",
-  "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%3Bnwr%5B%22amenity%22%3D%22parking%22%5D%5B%22name%22%5D(around%3A900%2C3.1176%2C101.6774)%3Bout%20center%20tags%20120%3B",
+const TINY =
+  '[out:json][timeout:25];nwr["amenity"="parking"]["name"](around:900,3.1176,101.6774);out center tags 120;';
+const enc = (q: string) => encodeURIComponent(q);
+const UA = {
+  "user-agent": "PARKY/1.0 (+https://getparky.vercel.app)",
+  accept: "application/json",
+};
+const PLAIN = { accept: "application/json" };
+
+const TARGETS: {
+  label: string;
+  url: string;
+  headers: Record<string, string>;
+}[] = [
+  {
+    label: "kumi tiny (UA)",
+    url: `https://overpass.kumi.systems/api/interpreter?data=${enc("[out:json];node(1);out;")}`,
+    headers: UA,
+  },
+  {
+    label: "kumi real (UA)",
+    url: `https://overpass.kumi.systems/api/interpreter?data=${enc(TINY)}`,
+    headers: UA,
+  },
+  {
+    label: "kumi real (no UA)",
+    url: `https://overpass.kumi.systems/api/interpreter?data=${enc(TINY)}`,
+    headers: PLAIN,
+  },
+  {
+    label: "private.coffee tiny",
+    url: `https://overpass.private.coffee/api/interpreter?data=${enc("[out:json];node(1);out;")}`,
+    headers: UA,
+  },
+  {
+    label: "mail.ru real",
+    url: `https://maps.mail.ru/osm/tools/overpass/api/interpreter?data=${enc(TINY)}`,
+    headers: UA,
+  },
+  {
+    label: "osm.ch real",
+    url: `https://overpass.osm.ch/api/interpreter?data=${enc(TINY)}`,
+    headers: UA,
+  },
 ];
 
 export async function GET() {
@@ -14,24 +53,21 @@ export async function GET() {
   for (const target of TARGETS) {
     const started = Date.now();
     try {
-      const response = await fetch(target, {
-        headers: {
-          accept: "application/json",
-          "user-agent": "PARKY/1.0 (+https://getparky.vercel.app)",
-        },
+      const response = await fetch(target.url, {
+        headers: target.headers,
         signal: AbortSignal.timeout(14000),
       });
       const body = await response.text();
       results.push({
-        target: target.slice(0, 96),
+        label: target.label,
         status: response.status,
         ms: Date.now() - started,
         bytes: body.length,
-        body: body.slice(0, 220),
+        body: body.replace(/\s+/g, " ").slice(0, 180),
       });
     } catch (error) {
       results.push({
-        target: target.slice(0, 96),
+        label: target.label,
         ms: Date.now() - started,
         error:
           error instanceof Error
