@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ParkyMark } from "@/components/brand/Logo";
+import { Icon } from "@/components/icons/Icon";
+import type { MascotMood } from "@/components/three/mascot-model";
 
 const MascotStage = dynamic(
   () =>
@@ -28,7 +30,9 @@ type Step = {
   title: string;
   copy: string;
   img: string;
-  mood: "hello" | "wave" | "find";
+  mood: MascotMood;
+  /** What PARKY says while this step is selected. */
+  speech: string;
   cta: string;
 };
 
@@ -36,11 +40,12 @@ const steps: Step[] = [
   {
     id: 0,
     label: "01",
-    nav: "Meet PARKY",
+    nav: "Wave",
     title: "Never forget where you parked again!",
     copy: "Meet PARKY, your little parking buddy. I'll help you remember exactly where your car is.",
     img: "/mascot-hero.png",
-    mood: "hello",
+    mood: "wave",
+    speech: "Tap me or move around—I'm PARKY, your parking buddy!",
     cta: "Continue",
   },
   {
@@ -50,7 +55,8 @@ const steps: Step[] = [
     title: "Save your parking spot.",
     copy: "Remember your parking floor, zone, bay and location with just a few taps.",
     img: "/mascot-wave.png",
-    mood: "wave",
+    mood: "save",
+    speech: "Bay A-125 saved! I'll remember every pillar and level.",
     cta: "Continue",
   },
   {
@@ -61,6 +67,7 @@ const steps: Step[] = [
     copy: "Whenever you're ready to leave, PARKY will help you find your way back.",
     img: "/mascot-helpful.png",
     mood: "find",
+    speech: "Follow me to Level P3, Pink Zone—your car is 3 mins away!",
     cta: "Get Started",
   },
 ];
@@ -84,11 +91,66 @@ function ArrowForward({ className }: { className?: string }) {
   );
 }
 
+const BOOP_LINE = "Yay! Tap any action below to see how I help.";
+
+function SpeechBubble({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex w-full items-center justify-center gap-2 rounded-lg bg-pale px-4 py-3">
+      <Icon
+        name="sparkle"
+        className="h-[18px] w-[18px] shrink-0 text-berry"
+        strokeWidth={2}
+      />
+      <p
+        aria-live="polite"
+        className="font-sans text-body-md text-ink text-pretty"
+      >
+        {children}
+      </p>
+    </div>
+  );
+}
+
+function BoopHeart({ show }: { show: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-berry text-white shadow-card transition-all duration-300 ease-out ${
+        show ? "scale-100 opacity-100" : "scale-75 opacity-0"
+      }`}
+    >
+      <Icon name="heart" className="h-5 w-5" strokeWidth={2} />
+    </span>
+  );
+}
+
 export function OnboardingShowcase() {
   const router = useRouter();
   const [current, setCurrent] = useState(0);
+  const [line, setLine] = useState<string | null>(null);
+  const [boop, setBoop] = useState(false);
+  const boopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const step = steps[current];
   const isLast = current === steps.length - 1;
+
+  useEffect(
+    () => () => {
+      if (boopTimer.current) clearTimeout(boopTimer.current);
+    },
+    [],
+  );
+
+  const handleBoop = useCallback(() => {
+    setBoop(true);
+    setLine(BOOP_LINE);
+    if (boopTimer.current) clearTimeout(boopTimer.current);
+    boopTimer.current = setTimeout(() => setBoop(false), 900);
+  }, []);
+
+  const select = useCallback((index: number) => {
+    setCurrent(index);
+    setLine(null);
+  }, []);
 
   const advance = useCallback(() => {
     if (isLast) {
@@ -126,12 +188,16 @@ export function OnboardingShowcase() {
           role="tabpanel"
           className="my-auto flex flex-col items-center gap-gutter-lg text-center"
         >
-          <div className="flex aspect-square w-full max-w-[300px] items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-md shadow-card">
+          <SpeechBubble>{line ?? step.speech}</SpeechBubble>
+
+          <div className="relative flex aspect-square w-full max-w-[300px] items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-md shadow-card">
             <MascotStage
               mood={step.mood}
               fallbackSrc={step.img}
               className="h-full w-full"
+              onBoop={handleBoop}
             />
+            <BoopHeart show={boop} />
           </div>
 
           <div className="flex max-w-xs flex-col items-center gap-gutter-sm">
@@ -158,7 +224,7 @@ export function OnboardingShowcase() {
                   aria-selected={active}
                   aria-controls="onboarding-step-panel-mobile"
                   aria-label={`Step ${item.id + 1}`}
-                  onClick={() => setCurrent(item.id)}
+                  onClick={() => select(item.id)}
                   className="flex h-11 min-w-11 items-center justify-center px-2"
                 >
                   <span
@@ -244,12 +310,17 @@ export function OnboardingShowcase() {
           >
             {/* Mascot illustration card */}
             <div className="flex items-center justify-center lg:col-span-6">
-              <div className="flex aspect-square w-full max-w-md items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-lg shadow-ambient">
-                <MascotStage
-                  mood={step.mood}
-                  fallbackSrc={step.img}
-                  className="h-full w-full"
-                />
+              <div className="flex w-full max-w-md flex-col gap-gutter-sm">
+                <SpeechBubble>{line ?? step.speech}</SpeechBubble>
+                <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-surface p-gutter-lg shadow-ambient">
+                  <MascotStage
+                    mood={step.mood}
+                    fallbackSrc={step.img}
+                    className="h-full w-full"
+                    onBoop={handleBoop}
+                  />
+                  <BoopHeart show={boop} />
+                </div>
               </div>
             </div>
 
@@ -283,7 +354,7 @@ export function OnboardingShowcase() {
                       role="tab"
                       aria-selected={active}
                       aria-controls="onboarding-step-panel-desktop"
-                      onClick={() => setCurrent(item.id)}
+                      onClick={() => select(item.id)}
                       className={`rounded-lg bg-surface p-3 text-left transition-colors duration-[120ms] ${
                         active
                           ? "border-2 border-berry shadow-card"

@@ -14,6 +14,8 @@ type MascotStageProps = {
   fallbackSrc: string;
   className?: string;
   hint?: string;
+  /** Fires when the mascot is tapped or first dragged — used for the heart pop. */
+  onBoop?: () => void;
 };
 
 /**
@@ -26,11 +28,17 @@ export function MascotStage({
   fallbackSrc,
   className,
   hint = "Drag to spin · tap to boop",
+  onBoop,
 }: MascotStageProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const modelRef = useRef<MascotModel | null>(null);
   const moodRef = useRef<MascotMood>(mood);
   const [failed, setFailed] = useState(false);
+  const boopRef = useRef(onBoop);
+
+  useEffect(() => {
+    boopRef.current = onBoop;
+  }, [onBoop]);
   const [interacted, setInteracted] = useState(false);
 
   useEffect(() => {
@@ -63,6 +71,7 @@ export function MascotStage({
         onTap: () => {
           mascot.triggerJump();
           setInteracted(true);
+          boopRef.current?.();
         },
         onFrame: (frame) => {
           mascot.root.rotation.y += frame.drag.x;

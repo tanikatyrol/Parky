@@ -9,7 +9,13 @@ import { createBlobShadow, type StageFrame } from "./stage";
  * and blinked without shipping a GLB model.
  */
 
-export type MascotMood = "hello" | "wave" | "find";
+/**
+ * hello -> one hand raised in greeting (the reference pose)
+ * wave  -> arm waves, like a hello on the auth screens
+ * save  -> pats the "P" badge after a bay is saved
+ * find  -> points the way back to the car
+ */
+export type MascotMood = "hello" | "wave" | "save" | "find";
 
 export type MascotModel = {
   /** Rotate this group from pointer drag. */
@@ -254,6 +260,7 @@ export function createMascot(mood: MascotMood): MascotModel {
   let blinkIn = 2.2;
   let blinkFor = 0;
   let lean = 0;
+  let pinDip = 0;
 
   function triggerJump() {
     jump = 0;
@@ -304,17 +311,34 @@ export function createMascot(mood: MascotMood): MascotModel {
     const squint = jump >= 0 ? 1 - Math.sin(jumpProgress * Math.PI) * 0.5 : 1;
     eyes.scale.y = blinkFor > 0 ? 0.1 : squint;
 
-    // Arms: the right one waves, or points the way when finding the car.
+    // Arms: the right one greets, waves, pats the badge or points the way.
     const waving = currentMood === "wave";
+    const greeting = currentMood === "hello";
+    const saving = currentMood === "save";
     const pointing = currentMood === "find";
+
+    pinDip += ((saving ? 1 : 0) - pinDip) * Math.min(1, dt * 4);
 
     arms.forEach((shoulder, index) => {
       const isRight = index === 1;
       const base = 0.16 * (isRight ? 1 : -1);
 
       if (waving && isRight) {
-        shoulder.rotation.z = 1.75 + Math.sin(idle * 8.5) * 0.32;
+        shoulder.rotation.z = 1.95 + Math.sin(idle * 8.5) * 0.3;
         shoulder.rotation.x = -0.15;
+        return;
+      }
+
+      if (greeting && isRight) {
+        shoulder.rotation.z = 2.05 + Math.sin(idle * 1.7) * 0.07;
+        shoulder.rotation.x = -0.2;
+        return;
+      }
+
+      if (saving && isRight) {
+        // A happy little raise: the badge gets a pat, no limb through the shell.
+        shoulder.rotation.z = 0.72 + Math.sin(idle * 5.6) * 0.14;
+        shoulder.rotation.x = -0.42;
         return;
       }
 
@@ -329,7 +353,8 @@ export function createMascot(mood: MascotMood): MascotModel {
       shoulder.rotation.x = 0;
     });
 
-    pin.position.y = 1.78 + Math.sin(idle * 2.05) * 0.1 + hop * 0.25;
+    pin.position.y =
+      1.78 - pinDip * 0.16 + Math.sin(idle * 2.05) * 0.1 + hop * 0.25;
     pin.rotation.z = Math.sin(idle * 1.3) * 0.06;
   }
 
