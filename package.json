@@ -14,7 +14,7 @@
     "@fontsource/spline-sans-mono": "^5.1.1",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.4",
-    "next": "15.1.6",
+    "next": "15.5.31",
     "react": "19.0.0",
     "react-dom": "19.0.0"
   },
