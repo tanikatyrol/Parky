@@ -1,10 +1,12 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createBlobShadow, type StageFrame } from "./stage";
 
 /**
- * PARKY as a chibi pink panda: oversized head, glossy panda eyes with double
- * glints, dark ears and eye patches, tiny chubby body. Built from primitives
- * so he can be spun, booped and blinked without shipping a GLB model.
+ * PARKY: a single egg-shaped buddy in a pink hood — huge glossy eyes, button
+ * nose, mitten hands, stubby boots, a "P" badge on the belly and a map pin
+ * with a hole floating overhead. All primitives, so he can be spun, booped
+ * and blinked without shipping a GLB model.
  */
 
 export type MascotMood = "hello" | "wave" | "find";
@@ -18,16 +20,26 @@ export type MascotModel = {
   dispose: () => void;
 };
 
-const PINK = 0xf45b91;
-const PATCH = 0xb0245d;
-const POP = 0xd6336f;
+const HOOD = 0xef5a8e;
+const HOOD_DEEP = 0xe14c82;
+const SHELL = 0xfdecf3;
+const HEM = 0xf9bdd3;
+const BLUSH = 0xf79dbb;
+const NOSE = 0xf278a6;
+const LIMB = 0xef7fa9;
+const BOOT = 0x4a4a4f;
+const EYE = 0x33243a;
+const BADGE = 0xf2a9c5;
 const WHITE = 0xffffff;
-const INK = 0x241f27;
-const CHEEK = 0xff9dc0;
-const PALE = 0xffe4ef;
 
-function pandaSkin(color: number, roughness = 0.44) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
+function skin(color: number, roughness = 0.38, clearcoat = 0.5) {
+  return new THREE.MeshPhysicalMaterial({
+    color,
+    roughness,
+    metalness: 0,
+    clearcoat,
+    clearcoatRoughness: 0.35,
+  });
 }
 
 export function createMascot(mood: MascotMood): MascotModel {
@@ -39,215 +51,209 @@ export function createMascot(mood: MascotMood): MascotModel {
   const bob = new THREE.Group();
   spin.add(bob);
 
-  const bodyMaterial = new THREE.MeshPhysicalMaterial({
-    color: PINK,
-    roughness: 0.42,
-    metalness: 0.02,
-    clearcoat: 0.45,
-    clearcoatRoughness: 0.45,
-  });
-  const patchMaterial = pandaSkin(PATCH, 0.5);
-  const popMaterial = pandaSkin(POP, 0.5);
-  const whiteMaterial = pandaSkin(WHITE, 0.55);
-  const cheekMaterial = pandaSkin(CHEEK, 0.8);
-  const inkMaterial = new THREE.MeshStandardMaterial({
-    color: INK,
-    roughness: 0.16,
-    metalness: 0.05,
-  });
-  const glintMaterial = new THREE.MeshBasicMaterial({ color: WHITE });
+  const disposables: Array<{ dispose: () => void }> = [];
+  const keep = <T extends { dispose: () => void }>(item: T): T => {
+    disposables.push(item);
+    return item;
+  };
 
-  // ---- Tiny body --------------------------------------------------------
-  const body = new THREE.Mesh(
-    new THREE.SphereGeometry(0.58, 48, 36),
-    bodyMaterial,
+  const shellMaterial = keep(skin(SHELL, 0.42, 0.45));
+  const hoodMaterial = keep(skin(HOOD, 0.3, 0.75));
+  hoodMaterial.side = THREE.DoubleSide;
+  const hoodDeepMaterial = keep(skin(HOOD_DEEP, 0.3, 0.7));
+  const hemMaterial = keep(skin(HEM, 0.5, 0.3));
+  hemMaterial.side = THREE.DoubleSide;
+  const limbMaterial = keep(skin(LIMB, 0.34, 0.6));
+  const bootMaterial = keep(
+    new THREE.MeshStandardMaterial({
+      color: BOOT,
+      roughness: 0.55,
+      metalness: 0.15,
+    }),
   );
-  body.scale.set(1, 1.04, 0.94);
-  body.position.y = -0.5;
-  bob.add(body);
-
-  const belly = new THREE.Mesh(
-    new THREE.SphereGeometry(0.29, 36, 28),
-    whiteMaterial,
+  const blushMaterial = keep(skin(BLUSH, 0.85, 0.05));
+  const noseMaterial = keep(skin(NOSE, 0.5, 0.3));
+  const eyeMaterial = keep(
+    new THREE.MeshStandardMaterial({
+      color: EYE,
+      roughness: 0.12,
+      metalness: 0.05,
+    }),
   );
-  belly.scale.set(1, 0.92, 0.46);
-  belly.position.set(0, -0.44, 0.32);
-  bob.add(belly);
+  const glintMaterial = keep(new THREE.MeshBasicMaterial({ color: WHITE }));
+  const whiteMaterial = keep(skin(WHITE, 0.45, 0.3));
+  const badgeMaterial = keep(skin(BADGE, 0.55, 0.2));
 
-  const feetGeometry = new THREE.SphereGeometry(0.2, 28, 20);
+  // ---- Egg body ---------------------------------------------------------
+  const shellGeometry = keep(new THREE.SphereGeometry(1, 64, 48));
+  const shell = new THREE.Mesh(shellGeometry, shellMaterial);
+  shell.scale.set(1, 1.12, 0.95);
+  shell.position.y = 0.12;
+  bob.add(shell);
+
+  // ---- Pink hood --------------------------------------------------------
+  const hoodGeometry = keep(
+    new THREE.SphereGeometry(1, 64, 48, 0, Math.PI * 2, 0, 0.82),
+  );
+  const hood = new THREE.Mesh(hoodGeometry, hoodMaterial);
+  hood.scale.set(1.02, 1.135, 0.975);
+  hood.position.y = 0.12;
+  bob.add(hood);
+
+  // The brim dips to a little peak at the front, like the reference.
+  const brimGeometry = keep(new THREE.SphereGeometry(0.24, 32, 24));
+  const brim = new THREE.Mesh(brimGeometry, hoodMaterial);
+  brim.scale.set(1.45, 0.7, 0.55);
+  brim.position.set(0, 0.875, 0.63);
+  bob.add(brim);
+
+  // Soft pink hem around the bottom of the egg.
+  const hemGeometry = keep(
+    new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 2.35, 0.79),
+  );
+  const hem = new THREE.Mesh(hemGeometry, hemMaterial);
+  hem.scale.set(1.008, 1.125, 0.958);
+  hem.position.y = 0.12;
+  bob.add(hem);
+
+  // ---- Face -------------------------------------------------------------
+  const eyes = new THREE.Group();
+  bob.add(eyes);
+
+  const eyeGeometry = keep(new THREE.SphereGeometry(0.235, 40, 32));
+  const glintGeometry = keep(new THREE.SphereGeometry(0.072, 18, 14));
+  const glintSmallGeometry = keep(new THREE.SphereGeometry(0.036, 14, 12));
+
   for (const direction of [-1, 1]) {
-    const foot = new THREE.Mesh(feetGeometry, whiteMaterial);
-    foot.scale.set(1.05, 0.6, 1.25);
-    foot.position.set(0.36 * direction, -0.98, 0.18);
-    bob.add(foot);
+    const eye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+    eye.scale.set(1, 1.16, 0.52);
+    eye.position.set(0.38 * direction, 0.4, 0.83);
+    eyes.add(eye);
+
+    const glint = new THREE.Mesh(glintGeometry, glintMaterial);
+    glint.position.set(0.062 * direction, 0.085, 0.1);
+    eye.add(glint);
+
+    const glintSmall = new THREE.Mesh(glintSmallGeometry, glintMaterial);
+    glintSmall.position.set(-0.07 * direction, -0.085, 0.1);
+    eye.add(glintSmall);
   }
 
+  const nose = new THREE.Mesh(
+    keep(new THREE.SphereGeometry(0.072, 24, 18)),
+    noseMaterial,
+  );
+  nose.scale.set(1.35, 0.95, 0.7);
+  nose.position.set(0, 0.16, 0.98);
+  bob.add(nose);
+
+  const mouth = new THREE.Mesh(
+    keep(new THREE.TorusGeometry(0.105, 0.019, 10, 28, Math.PI)),
+    eyeMaterial,
+  );
+  mouth.position.set(0, 0.02, 0.97);
+  mouth.rotation.z = Math.PI;
+  bob.add(mouth);
+
+  const blushGeometry = keep(new THREE.SphereGeometry(0.15, 28, 20));
+  for (const direction of [-1, 1]) {
+    const blush = new THREE.Mesh(blushGeometry, blushMaterial);
+    blush.scale.set(1, 0.66, 0.3);
+    blush.position.set(0.57 * direction, 0.03, 0.74);
+    bob.add(blush);
+  }
+
+  // ---- "P" badge on the belly ------------------------------------------
+  const plate = new THREE.Mesh(
+    keep(new RoundedBoxGeometry(0.38, 0.44, 0.1, 4, 0.09)),
+    whiteMaterial,
+  );
+  plate.position.set(0, -0.46, 0.77);
+  plate.rotation.x = -0.12;
+  bob.add(plate);
+
+  const stem = new THREE.Mesh(
+    keep(new RoundedBoxGeometry(0.07, 0.26, 0.07, 3, 0.03)),
+    badgeMaterial,
+  );
+  stem.position.set(-0.06, -0.47, 0.84);
+  bob.add(stem);
+
+  const bowl = new THREE.Mesh(
+    keep(new THREE.TorusGeometry(0.077, 0.034, 10, 24, Math.PI)),
+    badgeMaterial,
+  );
+  bowl.position.set(-0.06, -0.38, 0.84);
+  bowl.rotation.z = -Math.PI / 2;
+  bob.add(bowl);
+
+  // ---- Mitten arms ------------------------------------------------------
   const arms: THREE.Group[] = [];
-  const armGeometry = new THREE.CapsuleGeometry(0.1, 0.18, 6, 16);
-  const pawGeometry = new THREE.SphereGeometry(0.135, 24, 18);
+  const armGeometry = keep(new THREE.CapsuleGeometry(0.115, 0.18, 6, 18));
+  const mittenGeometry = keep(new THREE.SphereGeometry(0.145, 26, 20));
 
   for (const direction of [-1, 1]) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.52 * direction, -0.3, 0.16);
-    shoulder.rotation.z = -0.62 * direction;
+    shoulder.position.set(0.9 * direction, -0.06, 0.13);
+    shoulder.rotation.z = -0.16 * direction;
 
-    const arm = new THREE.Mesh(armGeometry, bodyMaterial);
+    const arm = new THREE.Mesh(armGeometry, limbMaterial);
     arm.position.y = -0.16;
     shoulder.add(arm);
 
-    const paw = new THREE.Mesh(pawGeometry, whiteMaterial);
-    paw.position.y = -0.32;
-    shoulder.add(paw);
+    const mitten = new THREE.Mesh(mittenGeometry, limbMaterial);
+    mitten.position.y = -0.34;
+    mitten.scale.set(1, 1.12, 0.9);
+    shoulder.add(mitten);
 
     bob.add(shoulder);
     arms.push(shoulder);
   }
 
-  // ---- Big head ---------------------------------------------------------
-  const head = new THREE.Group();
-  head.position.set(0, 0.62, 0);
-  bob.add(head);
-
-  const skull = new THREE.Mesh(
-    new THREE.SphereGeometry(0.92, 64, 48),
-    bodyMaterial,
-  );
-  skull.scale.set(1, 0.95, 0.96);
-  head.add(skull);
-
-  // Panda ears
-  const earGeometry = new THREE.SphereGeometry(0.3, 32, 24);
-  for (const direction of [-1, 1]) {
-    const ear = new THREE.Mesh(earGeometry, patchMaterial);
-    ear.scale.set(1, 1, 0.72);
-    ear.position.set(0.62 * direction, 0.7, -0.04);
-    head.add(ear);
-
-    const innerEar = new THREE.Mesh(
-      new THREE.SphereGeometry(0.16, 20, 16),
-      popMaterial,
-    );
-    innerEar.scale.set(1, 1, 0.4);
-    innerEar.position.set(0.62 * direction, 0.68, 0.16);
-    head.add(innerEar);
-  }
-
-  // Panda eye patches
-  const patchGeometry = new THREE.SphereGeometry(0.27, 32, 24);
-  for (const direction of [-1, 1]) {
-    const patch = new THREE.Mesh(patchGeometry, patchMaterial);
-    patch.scale.set(0.95, 1.08, 0.42);
-    patch.position.set(0.34 * direction, 0.15, 0.71);
-    head.add(patch);
-  }
-
-  // Glossy eyes with two glints each
-  const eyes = new THREE.Group();
-  head.add(eyes);
-
-  const eyeGeometry = new THREE.SphereGeometry(0.155, 32, 24);
-  const glintGeometry = new THREE.SphereGeometry(0.052, 16, 12);
-  const glintSmallGeometry = new THREE.SphereGeometry(0.026, 12, 10);
+  // ---- Stubby legs and boots -------------------------------------------
+  const legGeometry = keep(new THREE.CapsuleGeometry(0.13, 0.12, 6, 18));
+  const bootGeometry = keep(new RoundedBoxGeometry(0.3, 0.21, 0.38, 4, 0.08));
 
   for (const direction of [-1, 1]) {
-    const eye = new THREE.Mesh(eyeGeometry, inkMaterial);
-    eye.scale.set(1, 1.12, 0.55);
-    eye.position.set(0.34 * direction, 0.16, 0.8);
-    eyes.add(eye);
+    const leg = new THREE.Mesh(legGeometry, limbMaterial);
+    leg.position.set(0.33 * direction, -1.02, 0.02);
+    bob.add(leg);
 
-    const glint = new THREE.Mesh(glintGeometry, glintMaterial);
-    glint.position.set(0.045 * direction, 0.07, 0.075);
-    eye.add(glint);
-
-    const glintSmall = new THREE.Mesh(glintSmallGeometry, glintMaterial);
-    glintSmall.position.set(-0.055 * direction, -0.06, 0.075);
-    eye.add(glintSmall);
+    const boot = new THREE.Mesh(bootGeometry, bootMaterial);
+    boot.position.set(0.33 * direction, -1.19, 0.05);
+    bob.add(boot);
   }
 
-  // Muzzle, nose, smile, cheeks
-  const muzzle = new THREE.Mesh(
-    new THREE.SphereGeometry(0.3, 32, 24),
-    whiteMaterial,
-  );
-  muzzle.scale.set(1.1, 0.74, 0.46);
-  muzzle.position.set(0, -0.2, 0.78);
-  head.add(muzzle);
-
-  const nose = new THREE.Mesh(
-    new THREE.SphereGeometry(0.062, 24, 18),
-    inkMaterial,
-  );
-  nose.scale.set(1.3, 0.92, 0.85);
-  nose.position.set(0, -0.07, 0.99);
-  head.add(nose);
-
-  const mouth = new THREE.Mesh(
-    new THREE.TorusGeometry(0.1, 0.021, 10, 28, Math.PI),
-    inkMaterial,
-  );
-  mouth.position.set(0, -0.27, 0.99);
-  mouth.rotation.z = Math.PI;
-  head.add(mouth);
-
-  const cheekGeometry = new THREE.SphereGeometry(0.17, 24, 18);
-  for (const direction of [-1, 1]) {
-    const cheek = new THREE.Mesh(cheekGeometry, cheekMaterial);
-    cheek.scale.set(1, 0.75, 0.32);
-    cheek.position.set(0.63 * direction, -0.13, 0.6);
-    head.add(cheek);
-  }
-
-  // ---- Floating parking pin --------------------------------------------
+  // ---- Map pin with a hole ---------------------------------------------
   const pin = new THREE.Group();
-  pin.position.set(0, 2.05, 0);
+  pin.position.set(0, 1.78, 0);
   bob.add(pin);
 
-  const pinBall = new THREE.Mesh(
-    new THREE.SphereGeometry(0.17, 32, 24),
-    popMaterial,
+  const ring = new THREE.Mesh(
+    keep(new THREE.TorusGeometry(0.13, 0.058, 16, 36)),
+    hoodDeepMaterial,
   );
-  pin.add(pinBall);
+  pin.add(ring);
 
   const pinTip = new THREE.Mesh(
-    new THREE.ConeGeometry(0.17, 0.32, 32),
-    popMaterial,
+    keep(new THREE.ConeGeometry(0.185, 0.34, 36)),
+    hoodDeepMaterial,
   );
-  pinTip.position.y = -0.22;
+  pinTip.position.y = -0.24;
   pinTip.rotation.x = Math.PI;
   pin.add(pinTip);
 
-  const pinDot = new THREE.Mesh(
-    new THREE.SphereGeometry(0.062, 20, 16),
-    new THREE.MeshBasicMaterial({ color: PALE }),
-  );
-  pinDot.position.z = 0.16;
-  pin.add(pinDot);
-
   // ---- Ground -----------------------------------------------------------
-  const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(1.75, 64),
-    new THREE.MeshStandardMaterial({
-      color: PALE,
-      roughness: 0.9,
-      metalness: 0,
-      transparent: true,
-      opacity: 0.7,
-    }),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -1.24;
-  root.add(ground);
-
-  const shadow = createBlobShadow(1.05, 0.24);
-  shadow.position.y = -1.22;
+  const shadow = createBlobShadow(0.98, 0.22);
+  shadow.position.y = -1.31;
   root.add(shadow);
 
-  // ---- Animation state --------------------------------------------------
+  // ---- Animation --------------------------------------------------------
   let jump = -1;
   let currentMood = mood;
-  let blinkIn = 2.4;
+  let blinkIn = 2.2;
   let blinkFor = 0;
-  let headYaw = 0;
+  let lean = 0;
 
   function triggerJump() {
     jump = 0;
@@ -257,75 +263,74 @@ export function createMascot(mood: MascotMood): MascotModel {
     const idle = reduced ? 0 : t;
 
     const jumpProgress = jump >= 0 ? Math.min(jump, 1) : 1;
-    const hop = jump >= 0 ? Math.sin(jumpProgress * Math.PI) * 0.55 : 0;
+    const hop = jump >= 0 ? Math.sin(jumpProgress * Math.PI) * 0.58 : 0;
     const twist =
       jump >= 0 ? Math.sin(jumpProgress * Math.PI) * Math.PI * 2 : 0;
 
     spin.rotation.y = twist;
 
     if (jump >= 0) {
-      jump += dt * 1.9;
+      jump += dt * 1.85;
       if (jump >= 1) jump = -1;
     }
 
-    // Breathing, bobbing, a gentle waddle.
-    bob.position.y = Math.sin(idle * 1.6) * 0.05 + hop;
-    bob.rotation.z = Math.sin(idle * 1.1) * 0.025;
+    // Breathe, bob and lean toward the pointer.
+    const leanTarget = pointer.x * 0.18;
+    lean += (leanTarget - lean) * Math.min(1, dt * 5);
 
-    const squash = 1 - hop * 0.09;
-    body.scale.set(1 / squash, 1.06 * squash, 0.94 / squash);
-    skull.scale.set(1 + hop * 0.03, 0.95 * squash, 0.96 / squash);
+    bob.rotation.y = lean;
+    bob.rotation.z =
+      Math.sin(idle * 1.15) * 0.02 + (jump >= 0 ? hop * 0.05 : 0);
+    bob.position.y = Math.sin(idle * 1.55) * 0.055 + hop;
 
-    // Head tilts toward the pointer, and bobs on top of the body.
-    const targetYaw = pointer.x * 0.26;
-    headYaw += (targetYaw - headYaw) * Math.min(1, dt * 5);
-    head.rotation.y = headYaw;
-    head.rotation.x = -pointer.y * 0.12 + Math.sin(idle * 1.2) * 0.015;
-    head.position.y = 0.62 + Math.sin(idle * 1.6 + 0.6) * 0.022 + hop * 0.06;
+    const squash = 1 - hop * 0.11;
+    shell.scale.set(1 / squash, 1.12 * squash, 0.95 / squash);
+    hood.scale.set(1.02 / squash, 1.135 * squash, 0.975 / squash);
+    hem.scale.set(1.008 / squash, 1.125 * squash, 0.958 / squash);
 
-    // Blinking: shut the eyes for a beat every few seconds.
+    // Blink: shut the eyes for a beat every few seconds.
     if (!reduced) {
       if (blinkFor > 0) {
         blinkFor -= dt;
       } else {
         blinkIn -= dt;
         if (blinkIn <= 0) {
-          blinkFor = 0.13;
-          blinkIn = 2.6 + (t % 1.7);
+          blinkFor = 0.12;
+          blinkIn = 2.4 + (t % 1.9);
         }
       }
     }
 
-    const blinking = blinkFor > 0;
-    const squint = jump >= 0 ? 1 - Math.sin(jumpProgress * Math.PI) * 0.55 : 1;
-    eyes.scale.y = blinking ? 0.12 : squint;
+    const squint = jump >= 0 ? 1 - Math.sin(jumpProgress * Math.PI) * 0.5 : 1;
+    eyes.scale.y = blinkFor > 0 ? 0.1 : squint;
 
-    // Mood-driven arms.
+    // Arms: the right one waves, or points the way when finding the car.
     const waving = currentMood === "wave";
     const pointing = currentMood === "find";
 
     arms.forEach((shoulder, index) => {
       const isRight = index === 1;
-      const base = -0.5 * (isRight ? 1 : -1);
+      const base = 0.16 * (isRight ? 1 : -1);
 
       if (waving && isRight) {
-        shoulder.rotation.z = base - 0.95 + Math.sin(idle * 9) * 0.4;
+        shoulder.rotation.z = 1.75 + Math.sin(idle * 8.5) * 0.32;
+        shoulder.rotation.x = -0.15;
         return;
       }
 
       if (pointing && isRight) {
-        shoulder.rotation.z = base - 0.5;
-        shoulder.rotation.x = -0.7;
+        shoulder.rotation.z = 1.15;
+        shoulder.rotation.x = -0.75;
         return;
       }
 
       shoulder.rotation.z =
-        base + Math.sin(idle * 1.7 + index) * 0.08 + hop * 0.35;
+        base + Math.sin(idle * 1.5 + index) * 0.08 + hop * 0.3;
       shoulder.rotation.x = 0;
     });
 
-    pin.position.y = 2.05 + Math.sin(idle * 2.1) * 0.1 + hop * 0.2;
-    pin.rotation.y = idle * 0.9;
+    pin.position.y = 1.78 + Math.sin(idle * 2.05) * 0.1 + hop * 0.25;
+    pin.rotation.z = Math.sin(idle * 1.3) * 0.06;
   }
 
   return {
@@ -336,22 +341,7 @@ export function createMascot(mood: MascotMood): MascotModel {
     },
     update,
     dispose: () => {
-      bodyMaterial.dispose();
-      patchMaterial.dispose();
-      popMaterial.dispose();
-      whiteMaterial.dispose();
-      cheekMaterial.dispose();
-      inkMaterial.dispose();
-      glintMaterial.dispose();
-      earGeometry.dispose();
-      patchGeometry.dispose();
-      eyeGeometry.dispose();
-      glintGeometry.dispose();
-      glintSmallGeometry.dispose();
-      cheekGeometry.dispose();
-      feetGeometry.dispose();
-      armGeometry.dispose();
-      pawGeometry.dispose();
+      disposables.forEach((item) => item.dispose());
     },
   };
 }

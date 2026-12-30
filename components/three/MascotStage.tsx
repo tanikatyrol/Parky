@@ -54,8 +54,8 @@ export function MascotStage({
 
       cleanup = runStage(host, {
         fov: 33,
-        position: [0, 0.5, 7],
-        lookAt: [0, 0.25, 0],
+        position: [0, 0.35, 7],
+        lookAt: [0, 0.2, 0],
         setup: (scene) => {
           addStudioLights(scene);
           scene.add(mascot.root);
