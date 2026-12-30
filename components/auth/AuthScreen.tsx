@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { AuthPanel } from "@/components/auth/AuthPanel";
+import { LazyMascotStage } from "@/components/three/LazyStages";
 
 const PILLS = ["Multi-Vehicle Garage", "Bay Photo Notes", "Instant Car Finder"];
 
@@ -23,14 +24,13 @@ export function AuthScreen({
         <Logo showTagline={false} />
 
         <div className="mx-auto flex max-w-md flex-col items-center gap-gutter-md text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/mascot-wave.png"
-            alt="PARKY waving hello"
-            width={512}
-            height={512}
-            className="h-44 w-44 rounded-xl bg-surface object-cover shadow-ambient"
-          />
+          <div className="h-52 w-52 overflow-hidden rounded-xl bg-surface shadow-ambient">
+            <LazyMascotStage
+              mood="wave"
+              fallbackSrc="/mascot-wave.png"
+              className="h-full w-full"
+            />
+          </div>
           <h1 className="font-display text-display-lg text-ink">
             Your little parking buddy.
           </h1>
@@ -58,14 +58,14 @@ export function AuthScreen({
       {/* Mobile brand header */}
       <header className="flex flex-col items-center gap-gutter-sm px-page-margin pt-gutter-xl text-center lg:hidden">
         <Logo showTagline={false} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/mascot-wave.png"
-          alt="PARKY waving hello"
-          width={512}
-          height={512}
-          className="mt-1 h-24 w-24 rounded-xl bg-surface object-cover shadow-card"
-        />
+        <div className="mt-1 h-24 w-24 overflow-hidden rounded-xl bg-surface shadow-card">
+          <LazyMascotStage
+            mood="wave"
+            fallbackSrc="/mascot-wave.png"
+            className="h-full w-full"
+            hint="Tap me"
+          />
+        </div>
         <div>
           <h1 className="font-display text-headline-lg-mobile text-ink">
             Welcome back!

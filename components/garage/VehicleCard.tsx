@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { DeleteVehicleForm } from "@/components/garage/DeleteVehicleForm";
+import { LazyVehicleStage } from "@/components/three/LazyStages";
 import { setDefaultVehicle } from "@/lib/actions/vehicles";
 import { colourToHex, formatDay, vehicleTypeLabel } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
@@ -37,12 +38,12 @@ function Thumb({
   }
 
   return (
-    <span
-      aria-hidden="true"
-      className={`${className} flex items-center justify-center bg-canvas text-berry`}
-    >
-      <Icon name="car" className="h-8 w-8 lg:h-10 lg:w-10" />
-    </span>
+    <LazyVehicleStage
+      colour={vehicle.colour}
+      label={`${vehicle.make} ${vehicle.model}`}
+      className={className}
+      iconClassName="h-8 w-8 lg:h-10 lg:w-10"
+    />
   );
 }
 

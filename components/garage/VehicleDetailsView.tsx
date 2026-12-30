@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DeleteVehicleForm } from "@/components/garage/DeleteVehicleForm";
+import { LazyVehicleStage } from "@/components/three/LazyStages";
 import { Icon } from "@/components/icons/Icon";
 import { formatDate, formatDay, vehicleTypeLabel } from "@/lib/format";
 import type { ParkingSession, Vehicle } from "@/lib/types";
@@ -79,12 +80,12 @@ function VehiclePhoto({
   }
 
   return (
-    <span
-      aria-hidden="true"
-      className={`${className} flex items-center justify-center bg-canvas text-berry`}
-    >
-      <Icon name="car" className="h-12 w-12 lg:h-14 lg:w-14" />
-    </span>
+    <LazyVehicleStage
+      colour={vehicle.colour}
+      label={`${vehicle.make} ${vehicle.model}`}
+      className={className}
+      iconClassName="h-12 w-12 lg:h-14 lg:w-14"
+    />
   );
 }
 
