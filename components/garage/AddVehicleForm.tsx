@@ -8,6 +8,12 @@ import {
   updateVehicle,
   type VehicleFormState,
 } from "@/lib/actions/vehicles";
+import { SuggestionField } from "@/components/ui/SuggestionField";
+import {
+  BRAND_NAMES,
+  findBrand,
+  modelsForBrand,
+} from "@/lib/data/car-catalogue";
 import type { Vehicle } from "@/lib/types";
 
 const COLOURS = [
@@ -43,6 +49,8 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
     vehicle ? updateVehicle.bind(null, vehicle.id) : createVehicle,
     initialState,
   );
+  const [make, setMake] = useState(vehicle?.make ?? "");
+  const [model, setModel] = useState(vehicle?.model ?? "");
   const [colour, setColour] = useState<string | null>(vehicle?.colour ?? null);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -171,37 +179,34 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
         </label>
 
         <div className="grid grid-cols-2 gap-gutter-sm lg:gap-gutter-md">
-          <label className="flex flex-col gap-gutter-xs">
-            <span className={labelClass}>Car brand</span>
-            <input
-              type="text"
-              name="make"
-              placeholder="Honda"
-              required
-              defaultValue={vehicle?.make ?? ""}
-              aria-invalid={state.fieldErrors?.make ? true : undefined}
-              className={inputClass}
-            />
-            {state.fieldErrors?.make ? (
-              <span className={errorClass}>{state.fieldErrors.make}</span>
-            ) : null}
-          </label>
+          <SuggestionField
+            name="make"
+            label="Car brand"
+            value={make}
+            onChange={setMake}
+            options={BRAND_NAMES}
+            placeholder="Perodua"
+            required
+            error={state.fieldErrors?.make}
+            inputClassName={inputClass}
+            labelClassName={labelClass}
+          />
 
-          <label className="flex flex-col gap-gutter-xs">
-            <span className={labelClass}>Car model</span>
-            <input
-              type="text"
-              name="model"
-              placeholder="Civic 2022"
-              required
-              defaultValue={vehicle?.model ?? ""}
-              aria-invalid={state.fieldErrors?.model ? true : undefined}
-              className={inputClass}
-            />
-            {state.fieldErrors?.model ? (
-              <span className={errorClass}>{state.fieldErrors.model}</span>
-            ) : null}
-          </label>
+          <SuggestionField
+            name="model"
+            label="Car model"
+            value={model}
+            onChange={setModel}
+            options={modelsForBrand(make)}
+            placeholder={
+              findBrand(make) ? "Pick or type a model" : "Myvi 1.5 Advance"
+            }
+            required
+            error={state.fieldErrors?.model}
+            inputClassName={inputClass}
+            labelClassName={labelClass}
+            emptyHint="Pick a brand above for suggestions — or just type the model."
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-2">
