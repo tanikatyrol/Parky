@@ -36,14 +36,15 @@ const SHELL_TOP = 0xfff9fb;
 const SHELL_FACE = 0xfff2f7;
 const SHELL_LOW = 0xf8bcd4;
 const BLUSH = 0xfbb0c9;
-const NOSE = 0xf27fa8;
-const LIMB = 0xef7fa9;
-const BOOT = 0x4c4a52;
+const NOSE = 0xf26b87;
+const LIMB = 0xee548a;
+const BOOT = 0x4d4347;
 const EYE_OUTER = 0x3a2740;
-const EYE_IRIS = 0x55374d;
-const EYE_PUPIL = 0x2a1c2f;
-const BADGE_LETTER = 0xd9679a;
+const EYE_IRIS = 0x7a4155;
+const EYE_PUPIL = 0x321521;
+const BADGE_LETTER = 0xc78fa6;
 const WHITE = 0xffffff;
+const MOUTH = 0x4d2534;
 
 function skin(color: number, roughness = 0.38, clearcoat = 0.6) {
   return new THREE.MeshPhysicalMaterial({
@@ -75,13 +76,34 @@ function pear(geometry: THREE.BufferGeometry, amount = 0.1) {
  * on the head like a cap. A small bump at the front makes the little peak the
  * reference has over the brow.
  */
+/** Polar angle of the hood edge at a given azimuth: sits just above the eyes. */
+function hoodRimTheta(phi: number) {
+  const a = Math.abs(Math.atan2(Math.sin(phi), Math.cos(phi)));
+  return 1.03 + 0.55 * Math.pow(a / Math.PI, 1.6);
+}
+
+/** Closed curve tracing the hood opening, used for the rolled hem. */
+function hoodRimCurve(segments = 128) {
+  const points: THREE.Vector3[] = [];
+  for (let i = 0; i < segments; i++) {
+    const phi = (i / segments) * Math.PI * 2;
+    const theta = hoodRimTheta(phi);
+    const sin = Math.sin(theta);
+    const y = Math.cos(theta);
+    const taper = 1 - 0.1 * y;
+    points.push(
+      new THREE.Vector3(
+        sin * Math.sin(phi) * taper,
+        y,
+        sin * Math.cos(phi) * taper,
+      ),
+    );
+  }
+  return new THREE.CatmullRomCurve3(points, true, "catmullrom", 0.5);
+}
+
 function hoodGeometry(segments = 96, rings = 56) {
-  const thetaMax = (phi: number) => {
-    const a = Math.abs(Math.atan2(Math.sin(phi), Math.cos(phi)));
-    const base = 0.92 + 1.02 * Math.pow(a / Math.PI, 1.25);
-    const peak = 0.08 * Math.exp(-Math.pow(a / 0.55, 2));
-    return base + peak;
-  };
+  const thetaMax = hoodRimTheta;
 
   const positions: number[] = [];
   const normals: number[] = [];
@@ -159,6 +181,39 @@ function bodyGradient(): THREE.DataTexture {
   return texture;
 }
 
+/** Multi-stop vertical gradient; stops run bottom (t=0) to top (t=1). */
+function gradient(stops: Array<[number, number]>): THREE.DataTexture {
+  const height = 64;
+  const data = new Uint8Array(4 * height);
+  const points = stops.map(
+    ([t, color]) => [t, new THREE.Color(color)] as const,
+  );
+  const mixed = new THREE.Color();
+
+  for (let row = 0; row < height; row++) {
+    const t = row / (height - 1);
+    let index = 0;
+    while (index < points.length - 2 && t > points[index + 1][0]) index++;
+    const [t0, c0] = points[index];
+    const [t1, c1] = points[Math.min(index + 1, points.length - 1)];
+    const span = t1 - t0 || 1;
+    mixed.copy(c0).lerp(c1, Math.min(1, Math.max(0, (t - t0) / span)));
+    data[row * 4] = Math.round(mixed.r * 255);
+    data[row * 4 + 1] = Math.round(mixed.g * 255);
+    data[row * 4 + 2] = Math.round(mixed.b * 255);
+    data[row * 4 + 3] = 255;
+  }
+
+  const texture = new THREE.DataTexture(data, 1, height, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function createMascot(mood: MascotMood): MascotModel {
   const root = new THREE.Group();
 
@@ -207,15 +262,46 @@ export function createMascot(mood: MascotMood): MascotModel {
     }),
   );
   const noseMaterial = keep(skin(NOSE, 0.42, 0.4));
-  const eyeOuterMaterial = keep(skin(EYE_OUTER, 0.12, 1));
-  const irisMaterial = keep(skin(EYE_IRIS, 0.2, 0.9));
+  const eyeOuterMaterial = keep(
+    new THREE.MeshPhysicalMaterial({
+      map: keep(
+        gradient([
+          [0, 0x2a1420],
+          [0.55, 0x4a2b3c],
+          [1, 0x7b4560],
+        ]),
+      ),
+      roughness: 0.14,
+      metalness: 0,
+      clearcoat: 1,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.15,
+    }),
+  );
+  const irisMaterial = keep(
+    new THREE.MeshPhysicalMaterial({
+      // #351824 -> #552A3B -> #B06882, straight off the reference SVG.
+      map: keep(
+        gradient([
+          [0, 0x351824],
+          [0.5, 0x552a3b],
+          [1, 0xb06882],
+        ]),
+      ),
+      roughness: 0.16,
+      metalness: 0,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.15,
+    }),
+  );
   const pupilMaterial = keep(skin(EYE_PUPIL, 0.08, 1));
   const glintMaterial = keep(new THREE.MeshBasicMaterial({ color: WHITE }));
-  const whiteMaterial = keep(skin(WHITE, 0.4, 0.35));
+  const whiteMaterial = keep(skin(0xfff8fa, 0.62, 0.25));
   const badgeMaterial = keep(skin(BADGE_LETTER, 0.45, 0.3));
 
   const BODY_Y = 0.1;
-  const BODY_SCALE = new THREE.Vector3(1, 1.16, 0.96);
+  const BODY_SCALE = new THREE.Vector3(0.978, 1.16, 0.95);
 
   // ---- Egg body ---------------------------------------------------------
   const shell = new THREE.Mesh(
@@ -238,11 +324,19 @@ export function createMascot(mood: MascotMood): MascotModel {
   hoodMaterial.side = THREE.DoubleSide;
   hoodGroup.add(hood);
 
+  // Rolled hem: a soft tube along the opening, like the stitched edge of a
+  // hoodie. It hides the raw geometry edge and catches the studio key light.
+  const hem = new THREE.Mesh(
+    keep(new THREE.TubeGeometry(hoodRimCurve(), 192, 0.022, 12, true)),
+    hoodRimMaterial,
+  );
+  hoodGroup.add(hem);
+
   // ---- Face -------------------------------------------------------------
   const eyes = new THREE.Group();
   bob.add(eyes);
 
-  const eyeOuterGeometry = keep(new THREE.SphereGeometry(0.215, 48, 36));
+  const eyeOuterGeometry = keep(new THREE.SphereGeometry(0.224, 48, 36));
   const pupilGeometry = keep(new THREE.SphereGeometry(0.128, 36, 28));
   const glintGeometry = keep(new THREE.SphereGeometry(0.068, 20, 16));
   const glintSmallGeometry = keep(new THREE.SphereGeometry(0.032, 16, 12));
@@ -251,12 +345,12 @@ export function createMascot(mood: MascotMood): MascotModel {
 
   for (const direction of [-1, 1]) {
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(0.35 * direction, 0.4, 0.855);
+    eyeGroup.position.set(0.414 * direction, 0.415, 0.85);
     eyes.add(eyeGroup);
     eyeGroups.push(eyeGroup);
 
     const outer = new THREE.Mesh(eyeOuterGeometry, eyeOuterMaterial);
-    outer.scale.set(1, 1.3, 0.6);
+    outer.scale.set(1, 1.08, 0.62);
     eyeGroup.add(outer);
 
     const iris = new THREE.Mesh(pupilGeometry, irisMaterial);
@@ -274,33 +368,33 @@ export function createMascot(mood: MascotMood): MascotModel {
   }
 
   const nose = new THREE.Mesh(
-    keep(new THREE.SphereGeometry(0.07, 28, 20)),
+    keep(new THREE.SphereGeometry(0.05, 28, 20)),
     noseMaterial,
   );
-  nose.scale.set(1.4, 0.95, 0.85);
-  nose.position.set(0, 0.135, 0.945);
+  nose.scale.set(1.42, 0.92, 0.86);
+  nose.position.set(0, 0.3, 0.925);
   bob.add(nose);
 
   const mouth = new THREE.Mesh(
-    keep(new THREE.TorusGeometry(0.098, 0.021, 12, 32, Math.PI)),
-    pupilMaterial,
+    keep(new THREE.TorusGeometry(0.121, 0.022, 12, 40, 2.2)),
+    keep(skin(MOUTH, 0.4, 0.3)),
   );
-  mouth.position.set(0, 0.03, 0.945);
-  mouth.rotation.z = Math.PI;
+  mouth.position.set(0, 0.229, 0.952);
+  mouth.rotation.z = Math.PI + 0.47;
   bob.add(mouth);
 
-  const blushGeometry = keep(new THREE.SphereGeometry(0.175, 32, 22));
+  const blushGeometry = keep(new THREE.SphereGeometry(0.199, 32, 22));
   for (const direction of [-1, 1]) {
     const blush = new THREE.Mesh(blushGeometry, blushMaterial);
-    blush.scale.set(1, 0.62, 0.24);
-    blush.position.set(0.555 * direction, 0.005, 0.765);
+    blush.scale.set(1, 0.52, 0.2);
+    blush.position.set(0.5 * direction, 0.15, 0.73);
     bob.add(blush);
   }
 
   // ---- "P" badge on the belly ------------------------------------------
   // The plate is a patch of the same egg surface, floated a hair proud of the
   // shell, so it hugs the curve and can never be swallowed by the body.
-  const PATCH_THETA = Math.PI / 2 + 0.58;
+  const PATCH_THETA = Math.PI / 2 + 0.55;
   const patch = new THREE.Mesh(
     keep(
       pear(
@@ -308,10 +402,10 @@ export function createMascot(mood: MascotMood): MascotModel {
           1,
           64,
           32,
-          Math.PI / 2 - 0.2,
-          0.4,
-          PATCH_THETA - 0.17,
-          0.34,
+          Math.PI / 2 - 0.27,
+          0.54,
+          PATCH_THETA - 0.23,
+          0.46,
         ),
         0.1,
       ),
@@ -335,39 +429,42 @@ export function createMascot(mood: MascotMood): MascotModel {
 
   // The "P": a chunky capsule stem with a ring for the bowl. The ring's left
   // side hides inside the stem, so it reads as a proper letter with a counter.
+  const STEM_X = -0.069;
   const stem = new THREE.Mesh(
-    keep(new THREE.CapsuleGeometry(0.024, 0.25, 8, 20)),
+    keep(new THREE.CapsuleGeometry(0.034, 0.242, 8, 20)),
     badgeMaterial,
   );
-  stem.position.set(-0.072, 0, 0.088);
+  stem.position.set(STEM_X, 0, 0.108);
   stem.scale.z = 0.55;
   letter.add(stem);
 
   const bowl = new THREE.Mesh(
-    keep(new THREE.TorusGeometry(0.05, 0.022, 16, 44)),
+    keep(new THREE.TorusGeometry(0.09, 0.028, 16, 48)),
     badgeMaterial,
   );
-  bowl.position.set(-0.012, 0.099, 0.088);
+  bowl.position.set(STEM_X + 0.088, 0.058, 0.108);
   bowl.scale.z = 0.55;
   letter.add(bowl);
 
   // ---- Mitten arms ------------------------------------------------------
   const arms: THREE.Group[] = [];
-  const armGeometry = keep(new THREE.CapsuleGeometry(0.125, 0.17, 8, 24));
-  const mittenGeometry = keep(new THREE.SphereGeometry(0.142, 32, 24));
+  const armGeometry = keep(new THREE.CapsuleGeometry(0.1, 0.125, 8, 24));
+  const mittenGeometry = keep(new THREE.SphereGeometry(0.126, 32, 24));
+  const armMaterial = keep(skin(0xfbe0ea, 0.42, 0.5));
+  const pawMaterial = keep(skin(0xf098b8, 0.38, 0.7));
 
   for (const direction of [-1, 1]) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.965 * direction, -0.1, 0.1);
-    shoulder.rotation.z = -0.3 * direction;
+    shoulder.position.set(0.95 * direction, -0.08, 0.08);
+    shoulder.rotation.z = -0.34 * direction;
 
-    const arm = new THREE.Mesh(armGeometry, limbMaterial);
-    arm.position.y = -0.17;
+    const arm = new THREE.Mesh(armGeometry, armMaterial);
+    arm.position.y = -0.13;
     shoulder.add(arm);
 
-    const mitten = new THREE.Mesh(mittenGeometry, limbMaterial);
-    mitten.position.y = -0.33;
-    mitten.scale.set(0.96, 1.06, 0.9);
+    const mitten = new THREE.Mesh(mittenGeometry, pawMaterial);
+    mitten.position.y = -0.245;
+    mitten.scale.set(1, 1.04, 0.92);
     shoulder.add(mitten);
 
     bob.add(shoulder);
@@ -375,36 +472,36 @@ export function createMascot(mood: MascotMood): MascotModel {
   }
 
   // ---- Chubby legs and boots -------------------------------------------
-  const legGeometry = keep(new THREE.CapsuleGeometry(0.155, 0.13, 8, 24));
-  const bootGeometry = keep(new RoundedBoxGeometry(0.35, 0.26, 0.45, 5, 0.12));
+  const legGeometry = keep(new THREE.CapsuleGeometry(0.17, 0.12, 8, 24));
+  const bootGeometry = keep(new RoundedBoxGeometry(0.31, 0.34, 0.4, 5, 0.11));
 
   for (const direction of [-1, 1]) {
     const leg = new THREE.Mesh(legGeometry, limbMaterial);
-    leg.position.set(0.325 * direction, -0.99, 0.03);
+    leg.position.set(0.44 * direction, -1.02, 0.03);
     bob.add(leg);
 
     const boot = new THREE.Mesh(bootGeometry, bootMaterial);
-    boot.position.set(0.325 * direction, -1.2, 0.06);
+    boot.position.set(0.44 * direction, -1.26, 0.05);
     boot.rotation.y = 0.1 * direction;
     bob.add(boot);
   }
 
   // ---- Map pin with a hole ---------------------------------------------
   const pin = new THREE.Group();
-  pin.position.set(0, 1.79, 0);
+  pin.position.set(0, 1.72, 0);
   bob.add(pin);
 
   const ring = new THREE.Mesh(
-    keep(new THREE.TorusGeometry(0.132, 0.062, 20, 44)),
+    keep(new THREE.TorusGeometry(0.15, 0.07, 20, 48)),
     hoodRimMaterial,
   );
   pin.add(ring);
 
   const pinTip = new THREE.Mesh(
-    keep(new THREE.ConeGeometry(0.192, 0.36, 44)),
+    keep(new THREE.ConeGeometry(0.22, 0.42, 48)),
     hoodRimMaterial,
   );
-  pinTip.position.y = -0.245;
+  pinTip.position.y = -0.29;
   pinTip.rotation.x = Math.PI;
   pin.add(pinTip);
 
@@ -519,7 +616,7 @@ export function createMascot(mood: MascotMood): MascotModel {
     });
 
     pin.position.y =
-      1.79 - pinDip * 0.16 + Math.sin(idle * 2.05) * 0.1 + hop * 0.25;
+      1.72 - pinDip * 0.16 + Math.sin(idle * 2.05) * 0.1 + hop * 0.25;
     pin.rotation.z = Math.sin(idle * 1.3) * 0.06;
   }
 

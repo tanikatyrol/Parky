@@ -1,0 +1,118 @@
+<svg viewBox="0 0 210 224" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PARKY mascot">
+  <!-- Design reference for the 3D sculpt. Source: Stitch / PARKY interactive mascot. -->
+  <defs>
+    <radialGradient id="pinGrad" cx="35%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#FFA5C5"/>
+      <stop offset="55%" stop-color="#F25B91"/>
+      <stop offset="100%" stop-color="#C93368"/>
+    </radialGradient>
+    <radialGradient id="hoodGrad" cx="42%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#FFB2CE"/>
+      <stop offset="50%" stop-color="#F57AA6"/>
+      <stop offset="100%" stop-color="#DC4E82"/>
+    </radialGradient>
+    <radialGradient id="bodyGrad" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="62%" stop-color="#FFF5F8"/>
+      <stop offset="86%" stop-color="#FAD4E2"/>
+      <stop offset="100%" stop-color="#F3B8CE"/>
+    </radialGradient>
+    <radialGradient id="faceGrad" cx="45%" cy="36%" r="68%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="75%" stop-color="#FFF7FA"/>
+      <stop offset="100%" stop-color="#F7DCE6"/>
+    </radialGradient>
+    <linearGradient id="armLeftGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#FFEAF1"/>
+      <stop offset="100%" stop-color="#F6AFC8"/>
+    </linearGradient>
+    <linearGradient id="armRightGrad" x1="20%" y1="100%" x2="80%" y2="0%">
+      <stop offset="0%" stop-color="#FFF5F8"/>
+      <stop offset="55%" stop-color="#F9CADB"/>
+      <stop offset="100%" stop-color="#F098B8"/>
+    </linearGradient>
+    <radialGradient id="legGrad" cx="35%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#FF8CB4"/>
+      <stop offset="55%" stop-color="#EE548A"/>
+      <stop offset="100%" stop-color="#C83267"/>
+    </radialGradient>
+    <linearGradient id="wheelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#766A6F"/>
+      <stop offset="45%" stop-color="#4D4347"/>
+      <stop offset="100%" stop-color="#2E272A"/>
+    </linearGradient>
+    <radialGradient id="blushGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F47FA3" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F47FA3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="irisGrad" cx="50%" cy="68%" r="55%">
+      <stop offset="0%" stop-color="#B06882"/>
+      <stop offset="55%" stop-color="#552A3B"/>
+      <stop offset="100%" stop-color="#351824"/>
+    </radialGradient>
+  </defs>
+
+  <g id="parky-legs">
+    <path d="M62 174 C60 194, 70 202, 82 202 C92 202, 95 192, 93 176 Z" fill="url(#legGrad)"/>
+    <rect class="parky-wheel" x="67" y="191" width="19" height="23" rx="8.5" fill="url(#wheelGrad)"/>
+    <rect x="70" y="193" width="5" height="14" rx="2.5" fill="#9A8E93" opacity="0.45"/>
+    <path d="M148 174 C150 194, 140 202, 128 202 C118 202, 115 192, 117 176 Z" fill="url(#legGrad)"/>
+    <rect class="parky-wheel" x="124" y="191" width="19" height="23" rx="8.5" fill="url(#wheelGrad)"/>
+    <rect x="127" y="193" width="5" height="14" rx="2.5" fill="#9A8E93" opacity="0.45"/>
+  </g>
+
+  <g id="parky-arm-left">
+    <path d="M51 124 C34 128, 28 148, 34 162 C38 170, 48 171, 52 162 C55 154, 54 138, 55 128 Z" fill="url(#armLeftGrad)"/>
+    <ellipse cx="42" cy="160" rx="4.5" ry="3.5" fill="#F293B4" opacity="0.85"/>
+  </g>
+
+  <g id="parky-arm-right">
+    <path d="M156 128 C166 112, 178 100, 186 104 C194 108, 192 126, 180 138 C170 148, 158 146, 155 136 Z" fill="url(#armRightGrad)"/>
+    <ellipse cx="182" cy="116" rx="5.5" ry="4.5" transform="rotate(-24 182 116)" fill="#EE86AA" opacity="0.72"/>
+    <circle cx="177" cy="109" r="2.2" fill="#EE86AA" opacity="0.72"/>
+  </g>
+
+  <g id="parky-body">
+    <path d="M105 46 C62 46, 46 86, 46 128 C46 168, 70 186, 105 186 C140 186, 164 168, 164 128 C164 86, 148 46, 105 46 Z" fill="url(#bodyGrad)"/>
+    <path d="M105 46 C73 46, 54 68, 50 94 C58 76, 75 66, 92 70 C99 72, 102 74, 105 74 C108 74, 111 72, 118 70 C135 66, 152 76, 160 94 C156 68, 137 46, 105 46 Z" fill="url(#hoodGrad)"/>
+    <ellipse cx="90" cy="54" rx="22" ry="5" fill="#FFFFFF" opacity="0.45"/>
+    <path d="M105 68 C98 68, 92 63, 82 64 C66 66, 57 82, 57 100 C57 120, 76 132, 105 132 C134 132, 153 120, 153 100 C153 82, 144 66, 128 64 C118 63, 112 68, 105 68 Z" fill="url(#faceGrad)" stroke="#F6B8CE" stroke-width="1.5"/>
+  </g>
+
+  <g id="parky-pin">
+    <path d="M105 46 C96 36, 89 28, 89 20 C89 11.2 96.2 4 105 4 C113.8 4 121 11.2 121 20 C121 28, 114 36, 105 46 Z" fill="url(#pinGrad)"/>
+    <circle cx="105" cy="19.5" r="6" fill="#FFF4F8"/>
+    <ellipse cx="98" cy="12" rx="4.5" ry="2.2" transform="rotate(-32 98 12)" fill="#FFFFFF" opacity="0.65"/>
+  </g>
+
+  <g id="parky-badge">
+    <rect x="89" y="139" width="32" height="32" rx="10" fill="#FFF8FA" stroke="#F4DCE5" stroke-width="1"/>
+    <text x="105" y="162" text-anchor="middle" font-family="Poppins, sans-serif" font-weight="700" font-size="19" fill="#D4A6B8">P</text>
+  </g>
+
+  <g id="parky-face">
+    <ellipse cx="73" cy="113" rx="12" ry="7" fill="url(#blushGrad)"/>
+    <ellipse cx="137" cy="113" rx="12" ry="7" fill="url(#blushGrad)"/>
+
+    <g class="parky-eye-group">
+      <circle cx="80" cy="97" r="13.5" fill="url(#irisGrad)"/>
+      <circle cx="80" cy="96" r="8" fill="#321521"/>
+      <circle class="eye-pupil" cx="76" cy="91" r="4.2" fill="#FFFFFF"/>
+      <circle class="eye-pupil" cx="84.5" cy="101.5" r="2.1" fill="#FFFFFF" opacity="0.9"/>
+      <path d="M66 96 C66 85, 76 80, 86 83" stroke="#3F1E2B" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <g class="parky-eye-group">
+      <circle cx="130" cy="97" r="13.5" fill="url(#irisGrad)"/>
+      <circle cx="130" cy="96" r="8" fill="#321521"/>
+      <circle class="eye-pupil" cx="126" cy="91" r="4.2" fill="#FFFFFF"/>
+      <circle class="eye-pupil" cx="134.5" cy="101.5" r="2.1" fill="#FFFFFF" opacity="0.9"/>
+      <path d="M144 96 C144 85, 134 80, 124 83" stroke="#3F1E2B" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <ellipse cx="105" cy="104" rx="4.2" ry="2.6" fill="#F26B87"/>
+    <ellipse cx="103.8" cy="103.2" rx="1.4" ry="0.8" fill="#FFFFFF" opacity="0.7"/>
+    <path d="M98.5 111.5 C101 115.5, 109 115.5, 111.5 111.5" stroke="#4D2534" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>
