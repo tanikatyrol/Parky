@@ -185,22 +185,27 @@ async function askMirror(
 ): Promise<{ lots: NearbyLot[] | null; attempt: MirrorAttempt }> {
   const started = Date.now();
   const attempt: MirrorAttempt = { endpoint, ms: 0 };
+  const url = `${endpoint}?data=${encodeURIComponent(query(center, radius))}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(endpoint, {
-      method: "POST",
+    // GET rather than POST: it is the form Overpass documents, it survives
+    // proxies and it can be cached by the Next data cache.
+    const response = await fetch(url, {
       headers: {
-        "content-type": "application/x-www-form-urlencoded",
         accept: "application/json",
         "user-agent": "PARKY/1.0 (+https://getparky.vercel.app)",
       },
-      body: new URLSearchParams({ data: query(center, radius) }).toString(),
       signal: controller.signal,
       next: { revalidate: 3600, tags: ["nearby-parking"] },
     });
     attempt.status = response.status;
-    if (!response.ok) return { lots: null, attempt };
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      attempt.error =
+        detail.replace(/\s+/g, " ").trim().slice(0, 160) || "no body";
+      return { lots: null, attempt };
+    }
     const payload = (await response.json()) as { elements?: OsmElement[] };
     if (!Array.isArray(payload.elements)) {
       attempt.error = "no elements";
