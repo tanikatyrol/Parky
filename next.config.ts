@@ -19,11 +19,6 @@ const nextConfig: NextConfig = {
   // those files into the one function that reads bay photos.
   serverExternalPackages: ["tesseract.js", "tesseract.js-core"],
   outputFileTracingIncludes: {
-    "/scancheck": [
-      "./node_modules/tesseract.js/**",
-      "./node_modules/tesseract.js-core/**",
-      "./node_modules/@tesseract.js-data/eng/4.0.0/**",
-    ],
     "/parking/save": [
       "./node_modules/tesseract.js/**",
       "./node_modules/tesseract.js-core/**",
