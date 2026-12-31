@@ -2,9 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { PickerMap } from "@/components/parking/PickerMap";
 import { saveParkingSpot, type ParkingFormState } from "@/lib/actions/parking";
+import {
+  distanceMeters,
+  formatDistance,
+  NEARBY_ORIGIN,
+  type NearbyLot,
+} from "@/lib/data/nearby";
 import type { Vehicle } from "@/lib/types";
 
 const STEPS = [
@@ -48,9 +55,11 @@ const initialState: ParkingFormState = {};
 export function SaveParkingFlow({
   vehicles,
   initialPlace,
+  nearby = [],
 }: {
   vehicles: Vehicle[];
   initialPlace?: string;
+  nearby?: NearbyLot[];
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(
@@ -75,12 +84,35 @@ export function SaveParkingFlow({
   const [locating, setLocating] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
 
+  // Coming from the nearby list with ?place=… — put that car park on the map
+  // straight away, so the pin and the name agree.
+  useEffect(() => {
+    if (!initialPlace) return;
+    const needle = initialPlace.trim().toLowerCase();
+    if (!needle) return;
+    const match = nearby.find((lot) => lot.name.toLowerCase().includes(needle));
+    if (match) setCoords({ lat: match.lat, lng: match.lng });
+    // Runs once on mount; later typing handles its own pin.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const current = STEPS[step - 1];
   const copy = "copy" in current ? current.copy : current.copyMobile;
+
+  // The closest car park PARKY knows about, if the pin is basically on it.
+  const nearbyMatch = (() => {
+    if (!coords || nearby.length === 0) return null;
+    let best: { lot: NearbyLot; distance: number } | null = null;
+    for (const lot of nearby) {
+      const distance = distanceMeters(coords, lot);
+      if (!best || distance < best.distance) best = { lot, distance };
+    }
+    return best && best.distance <= 250 ? best : null;
+  })();
 
   const goTo = (next: number) => {
     setStepError(null);
@@ -97,9 +129,16 @@ export function SaveParkingFlow({
       setStepError("Choose the car you parked.");
       return;
     }
-    if (step === 2 && !placeName.trim()) {
-      setStepError("Tell PARKY where you parked.");
-      return;
+    if (step === 2) {
+      if (!placeName.trim() && coords) {
+        setPlaceName("Dropped pin");
+        goTo(step + 1);
+        return;
+      }
+      if (!placeName.trim()) {
+        setStepError("Tell PARKY where you parked, or drop a pin on the map.");
+        return;
+      }
     }
     goTo(step + 1);
   };
@@ -407,7 +446,21 @@ export function SaveParkingFlow({
                   <input
                     type="text"
                     value={placeName}
-                    onChange={(event) => setPlaceName(event.target.value)}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setPlaceName(next);
+                      // Typing a facility we know puts its pin on the map.
+                      if (!coords && next.trim().length >= 3) {
+                        const match = nearby.find((lot) =>
+                          lot.name
+                            .toLowerCase()
+                            .includes(next.trim().toLowerCase()),
+                        );
+                        if (match) {
+                          setCoords({ lat: match.lat, lng: match.lng });
+                        }
+                      }
+                    }}
                     placeholder="Mid Valley Megamall"
                     className={`${inputClass} pl-11`}
                   />
@@ -432,18 +485,44 @@ export function SaveParkingFlow({
               </button>
             </div>
 
-            <div className="relative flex h-36 items-center justify-center rounded-lg border border-line bg-canvas lg:h-44">
-              <div className="flex flex-col items-center gap-1">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-berry text-white shadow-ambient">
-                  <Icon name="pin" className="h-[22px] w-[22px]" />
-                </span>
-                <span className="rounded-full bg-surface px-3 py-1 font-sans text-label-sm text-ink shadow-card">
-                  {placeName.trim() || "Drop a pin"}
-                </span>
+            <div className="flex flex-col gap-gutter-xs">
+              <PickerMap
+                value={coords}
+                center={NEARBY_ORIGIN}
+                label={nearbyMatch?.lot.name ?? placeName}
+                onChange={(next) => {
+                  setCoords(next);
+                  setStepError(null);
+                }}
+                className="h-48 w-full rounded-lg border border-line bg-canvas lg:h-56"
+              />
+
+              <div className="flex flex-wrap items-center gap-1.5 px-1">
                 {coords ? (
                   <span className="font-mono text-[11px] tabular-nums text-ink-variant">
-                    {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+                    {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
                   </span>
+                ) : (
+                  <span className="font-sans text-label-sm text-ink-secondary">
+                    No pin yet — tap the map or use your location.
+                  </span>
+                )}
+                {nearbyMatch ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaceName(nearbyMatch.lot.name);
+                      setCoords({
+                        lat: nearbyMatch.lot.lat,
+                        lng: nearbyMatch.lot.lng,
+                      });
+                    }}
+                    className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-full bg-pale px-3 font-sans text-label-sm text-berry transition-colors duration-[120ms] hover:bg-pale-high"
+                  >
+                    <Icon name="pin" className="h-3.5 w-3.5" strokeWidth={2} />
+                    {nearbyMatch.lot.name} ·{" "}
+                    {formatDistance(nearbyMatch.distance)}
+                  </button>
                 ) : null}
               </div>
             </div>
