@@ -21,6 +21,34 @@ export async function middleware(request: NextRequest) {
   // page render the setup notice instead of throwing in middleware.
   if (!url || !key) return NextResponse.next();
 
+  const path = request.nextUrl.pathname;
+  const isProtected = PROTECTED.some(
+    (p) => path === p || path.startsWith(`${p}/`),
+  );
+  const isAuthRoute = AUTH_ROUTES.includes(path);
+
+  // No session cookie at all means nobody is signed in, so there is nothing to
+  // verify — skip the round trip to Supabase entirely. This is what made every
+  // public page wait a few hundred milliseconds before it could render.
+  const hasSessionCookie = request.cookies
+    .getAll()
+    .some(
+      (cookie) =>
+        cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"),
+    );
+
+  if (!hasSessionCookie) {
+    if (!isProtected) return NextResponse.next();
+    const redirect = request.nextUrl.clone();
+    redirect.pathname = "/sign-in";
+    redirect.searchParams.set("next", path);
+    return NextResponse.redirect(redirect);
+  }
+
+  // Signed-in-looking visitor on a public page: let it through untouched rather
+  // than paying for a token refresh that page will not use.
+  if (!isProtected && !isAuthRoute) return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, key, {
@@ -44,11 +72,6 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
-  const isProtected = PROTECTED.some(
-    (p) => path === p || path.startsWith(`${p}/`),
-  );
-
   if (!user && isProtected) {
     const redirect = request.nextUrl.clone();
     redirect.pathname = "/sign-in";
@@ -56,7 +79,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(redirect);
   }
 
-  if (user && AUTH_ROUTES.includes(path)) {
+  if (user && isAuthRoute) {
     const redirect = request.nextUrl.clone();
     redirect.pathname = "/home";
     redirect.search = "";

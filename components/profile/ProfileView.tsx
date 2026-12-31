@@ -248,8 +248,16 @@ export function ProfileView({
                 label="My Parking History"
                 href="/history"
               />
-              <MenuRow icon="bookmark" label="Saved Locations" soon />
-              <MenuRow icon="heart" label="Favourites" soon />
+              <MenuRow
+                icon="bookmark"
+                label="Saved Locations"
+                href="/account/saved"
+              />
+              <MenuRow
+                icon="heart"
+                label="Favourites"
+                href="/account/favourites"
+              />
             </div>
           </section>
 
@@ -278,8 +286,16 @@ export function ProfileView({
                 label="Account Settings"
                 href="/account/settings"
               />
-              <MenuRow icon="shield" label="Privacy & Security" soon />
-              <MenuRow icon="help" label="Help & Support" soon />
+              <MenuRow
+                icon="shield"
+                label="Privacy & Security"
+                href="/account/privacy"
+              />
+              <MenuRow
+                icon="help"
+                label="Help & Support"
+                href="/account/help"
+              />
 
               <form action={signOutAction}>
                 <button
