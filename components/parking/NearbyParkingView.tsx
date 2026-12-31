@@ -11,6 +11,7 @@ import {
   NEARBY_FILTERS,
   NEARBY_ORIGIN,
   NEARBY_ORIGIN_LABEL,
+  PLACE_TYPE_LABEL,
   type LatLng,
   type NearbyFeed,
   type NearbyFilter,
@@ -23,11 +24,18 @@ function metaLine(lot: RankedLot, variant: "short" | "long") {
   const features = lot.features.map((f) =>
     variant === "short" ? f.short : f.label,
   );
-  return [formatDistance(lot.distanceM) + " away", ...features].join(" • ");
+  const type = lot.placeType ? PLACE_TYPE_LABEL[lot.placeType] : null;
+  return [formatDistance(lot.distanceM) + " away", type, ...features]
+    .filter(Boolean)
+    .join(" • ");
 }
 
-function feeLabel(lot: NearbyLot) {
-  return lot.rate ?? "Fee not listed";
+/** What it costs, in the operator's own words when we have them. */
+function feeText(lot: NearbyLot) {
+  if (lot.rate) return lot.rate;
+  if (lot.feeKind === "free") return "Free parking";
+  if (lot.feeKind === "paid") return "Paid · rate not listed";
+  return "Fee not listed";
 }
 
 function NearbyCard({
@@ -55,20 +63,35 @@ function NearbyCard({
             {metaLine(lot, "long")}
           </p>
         </div>
-        {lot.capacity ? (
-          <span className="shrink-0 rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm tabular-nums text-berry">
-            {formatCapacity(lot.capacity)}
-          </span>
-        ) : lot.parkedNow ? (
-          <span className="shrink-0 rounded-full bg-success/15 px-2.5 py-0.5 font-sans text-label-sm tabular-nums text-ink">
-            {`${lot.parkedNow} parked now`}
-          </span>
-        ) : null}
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          {lot.feeKind === "free" ? (
+            <span className="rounded-full bg-success/15 px-2.5 py-0.5 font-sans text-label-sm text-success-strong">
+              Free
+            </span>
+          ) : null}
+          {lot.capacity ? (
+            <span className="rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm tabular-nums text-berry">
+              {formatCapacity(lot.capacity)}
+            </span>
+          ) : lot.parkedNow ? (
+            <span className="rounded-full bg-success/15 px-2.5 py-0.5 font-sans text-label-sm tabular-nums text-ink">
+              {`${lot.parkedNow} parked now`}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-gutter-sm border-t border-line pt-2">
-        <span className="font-mono text-mono-md tabular-nums text-berry">
-          {feeLabel(lot)}
+        <span
+          className={`font-mono text-mono-md tabular-nums ${
+            lot.feeKind === "free"
+              ? "text-success-strong"
+              : lot.rate
+                ? "text-berry"
+                : "text-ink-variant"
+          }`}
+        >
+          {feeText(lot)}
         </span>
         <div className="flex items-center gap-1.5">
           <button
@@ -93,7 +116,13 @@ function NearbyCard({
   );
 }
 
-function SourceNote({ feed }: { feed: NearbyFeed }) {
+function SourceNote({
+  feed,
+  freeCount,
+}: {
+  feed: NearbyFeed;
+  freeCount: number;
+}) {
   const parked = feed.lots.reduce(
     (total, lot) => total + (lot.parkedNow ?? 0),
     0,
@@ -105,8 +134,8 @@ function SourceNote({ feed }: { feed: NearbyFeed }) {
         className="h-1.5 w-1.5 rounded-full bg-success"
       />
       {parked > 0
-        ? `${parked} PARKY ${parked === 1 ? "car" : "cars"} parked now · ${feed.lots.length} car parks`
-        : `Live · ${feed.lots.length} car parks · bay counts update as drivers save`}
+        ? `${parked} PARKY ${parked === 1 ? "car" : "cars"} parked now · ${feed.lots.length} car parks · ${freeCount} free`
+        : `Live · ${feed.lots.length} car parks · ${freeCount} free · bay counts update as drivers save`}
     </p>
   );
 }
@@ -169,19 +198,27 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
 
   const needle = query.trim().toLowerCase();
   const visible = pool.filter((lot) => {
-    const matchesFilter = filter === "all" || lot.tags.includes(filter);
+    const matchesFilter =
+      filter === "all"
+        ? true
+        : filter === "free"
+          ? lot.feeKind === "free"
+          : lot.tags.includes(filter);
     if (!matchesFilter) return false;
     if (!needle) return true;
     return (
       lot.name.toLowerCase().includes(needle) ||
       lot.tags.some((tag) => tag.includes(needle)) ||
       lot.features.some((f) => f.label.toLowerCase().includes(needle)) ||
-      (lot.rate ?? "").toLowerCase().includes(needle)
+      (lot.rate ?? "").toLowerCase().includes(needle) ||
+      (lot.feeKind === "free" && "free".includes(needle))
     );
   });
 
   const selected = visible.find((lot) => lot.id === selectedId) ?? null;
   const closest = visible[0];
+  const freeCount = pool.filter((lot) => lot.feeKind === "free").length;
+  const nothingClose = pool.length > 0 && pool[0].distanceM > 5000;
   const originLabel = position ? "you" : NEARBY_ORIGIN_LABEL;
 
   return (
@@ -201,7 +238,7 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
               <span className="hidden lg:inline">Find Nearby Parking</span>
             </h1>
             <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
-              {`${pool.length} real car parks around ${originLabel}, ranked by walking distance.`}
+              {`${pool.length} car parks around ${originLabel} · ${freeCount} free · ranked by distance`}
             </p>
           </div>
         </div>
@@ -285,11 +322,19 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
           </section>
 
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <SourceNote feed={feed} />
+            <SourceNote feed={feed} freeCount={freeCount} />
             <span className="font-sans text-label-sm text-ink-secondary">
-              Map © OpenStreetMap · CARTO
+              Map © Esri · OpenStreetMap
             </span>
           </div>
+
+          {nothingClose && visible.length > 0 ? (
+            <p className="rounded-lg bg-pale px-3 py-2 font-sans text-label-sm text-berry">
+              Closest listed car park is {formatDistance(pool[0].distanceM)}{" "}
+              away — PARKY covers malls and free public parking across the Klang
+              Valley, not every neighbourhood yet.
+            </p>
+          ) : null}
 
           {locationOff ? (
             <p className="rounded-lg bg-pale px-3 py-2 font-sans text-label-sm text-berry">

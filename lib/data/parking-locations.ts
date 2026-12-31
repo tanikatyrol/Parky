@@ -30,6 +30,8 @@ type LocationRow = {
   covered: boolean | null;
   ev: boolean | null;
   all_day: boolean | null;
+  fee_kind: string | null;
+  place_type: string | null;
 };
 
 type ActivityRow = {
@@ -39,7 +41,9 @@ type ActivityRow = {
 };
 
 export const LOCATION_COLUMNS =
-  "id,name,address,lat,lng,capacity,rate_label,covered,ev,all_day";
+  "id,name,address,lat,lng,capacity,rate_label,covered,ev,all_day,fee_kind,place_type";
+
+const FEE_KINDS = new Set(["free", "paid", "mixed", "unknown"]);
 
 /** Pure mapping step, so the shape can be checked without a database. */
 export function toLots(
@@ -63,8 +67,13 @@ export function toLots(
     }
     if (row.all_day) {
       features.push(ALL_DAY);
-      tags.push("24h");
     }
+
+    const feeKind = (
+      row.fee_kind && FEE_KINDS.has(row.fee_kind) ? row.fee_kind : "unknown"
+    ) as NearbyLot["feeKind"];
+
+    if (feeKind === "free") tags.push("free");
 
     return {
       id: row.id,
@@ -74,6 +83,8 @@ export function toLots(
       lng: row.lng,
       capacity: row.capacity ?? undefined,
       rate: row.rate_label ?? undefined,
+      feeKind,
+      placeType: (row.place_type ?? undefined) as NearbyLot["placeType"],
       parkedNow: live.get(row.name.trim().toLowerCase()) ?? 0,
       features,
       tags,

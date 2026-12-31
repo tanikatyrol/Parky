@@ -1,4 +1,17 @@
-export type NearbyFilter = "all" | "covered" | "ev" | "24h";
+export type NearbyFilter = "all" | "free" | "covered" | "ev";
+
+/** What it costs to leave the car here. Never guessed. */
+export type FeeKind = "free" | "paid" | "mixed" | "unknown";
+
+export type PlaceType = "mall" | "park" | "mosque" | "street" | "office";
+
+export const PLACE_TYPE_LABEL: Record<PlaceType, string> = {
+  mall: "Mall",
+  park: "Park",
+  mosque: "Mosque",
+  street: "Street",
+  office: "Office",
+};
 
 export type NearbyFeature = { label: string; short: string };
 
@@ -14,6 +27,10 @@ export type NearbyLot = {
   capacity?: number;
   /** Tariff label, when the operator has recorded it. */
   rate?: string;
+  /** Free, paid, or unknown — drives the Free filter and badge. */
+  feeKind: FeeKind;
+  /** Mall, park, mosque… shown next to the distance. */
+  placeType?: PlaceType;
   /** PARKY drivers currently saved at this car park. Counted, never invented. */
   parkedNow?: number;
   features: NearbyFeature[];
@@ -35,6 +52,7 @@ export const NEARBY_RADIUS_M = 1200;
 
 export const NEARBY_FILTERS: { key: NearbyFilter; label: string }[] = [
   { key: "all", label: "All" },
+  { key: "free", label: "Free" },
   { key: "covered", label: "Covered" },
   { key: "ev", label: "EV Charging" },
 ];

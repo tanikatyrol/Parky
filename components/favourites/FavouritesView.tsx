@@ -23,9 +23,13 @@ function LotCard({ lot, favourite }: { lot: NearbyLot; favourite: boolean }) {
           {lot.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded-full bg-canvas px-2 py-0.5 font-sans text-label-sm text-ink-variant"
+              className={`rounded-full px-2 py-0.5 font-sans text-label-sm ${
+                tag === "free"
+                  ? "bg-success/15 text-success-strong"
+                  : "bg-canvas text-ink-variant"
+              }`}
             >
-              {tag}
+              {tag === "ev" ? "EV" : tag === "free" ? "Free" : "Covered"}
             </span>
           ))}
           {(lot.parkedNow ?? 0) > 0 ? (

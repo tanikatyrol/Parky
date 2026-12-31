@@ -19,11 +19,12 @@ const FAQS: Faq[] = [
     q: "Why do some car parks show no bays or fees?",
     a: (
       <>
-        Because PARKY only prints numbers it actually has. Each of the ten Klang
-        Valley car parks in the catalogue has a real address, coordinates and
-        operator features (covered, EV charging, 24 hours), but published
-        capacity and tariffs aren&rsquo;t in our records yet, so those cards say
-        &ldquo;Fee not listed&rdquo; instead of inventing a figure.
+        Because PARKY only prints numbers it actually has. Every car park in the
+        catalogue has a real address, coordinates and operator features
+        (covered, EV charging, free or paid), and the tariffs we show come from
+        the operator&rsquo;s own rate table. Where a car park publishes no rate,
+        the card says &ldquo;Paid · rate not listed&rdquo; instead of inventing
+        a figure.
       </>
     ),
   },
