@@ -3,7 +3,10 @@ import { Icon } from "@/components/icons/Icon";
 import { DeleteVehicleForm } from "@/components/garage/DeleteVehicleForm";
 import { LazyVehicleStage } from "@/components/three/LazyStages";
 import { setDefaultVehicle } from "@/lib/actions/vehicles";
-import { colourToHex, formatDay, vehicleTypeLabel } from "@/lib/format";
+import { colourToHex, formatDay } from "@/lib/format";
+import { getTranslator } from "@/lib/i18n/server";
+import { colourText, vehicleTypeText } from "@/lib/i18n/labels";
+import type { Translator } from "@/lib/i18n/strings";
 import type { Vehicle } from "@/lib/types";
 
 export type VehicleStatus = {
@@ -15,8 +18,8 @@ function vehicleName(vehicle: Vehicle) {
   return vehicle.nickname?.trim() || `${vehicle.make} ${vehicle.model}`;
 }
 
-function detailLine(vehicle: Vehicle) {
-  return `${vehicle.make} ${vehicle.model} • ${vehicleTypeLabel(vehicle.vehicle_type)}`;
+function detailLine(vehicle: Vehicle, t: Translator) {
+  return `${vehicle.make} ${vehicle.model} • ${vehicleTypeText(t, vehicle.vehicle_type)}`;
 }
 
 function Thumb({
@@ -66,7 +69,7 @@ function ColourSwatch({
 const actionBase =
   "inline-flex min-h-10 items-center justify-center gap-1 rounded-md px-2 font-sans text-label-sm transition-colors duration-[120ms] lg:min-h-11 lg:gap-1.5 lg:px-3";
 
-export function VehicleCard({
+export async function VehicleCard({
   vehicle,
   status,
 }: {
@@ -74,6 +77,7 @@ export function VehicleCard({
   status: VehicleStatus;
 }) {
   const name = vehicleName(vehicle);
+  const { t } = await getTranslator();
 
   return (
     <>
@@ -92,7 +96,7 @@ export function VehicleCard({
                   role="status"
                   className="shrink-0 rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm text-berry"
                 >
-                  Default
+                  {t("garage.default")}
                 </span>
               ) : (
                 <form
@@ -103,14 +107,14 @@ export function VehicleCard({
                     type="submit"
                     className="font-sans text-label-sm text-berry underline-offset-2 hover:underline"
                   >
-                    Set Default
+                    {t("garage.setDefault")}
                   </button>
                 </form>
               )}
             </div>
 
             <p className="truncate font-sans text-body-md text-ink-variant">
-              {detailLine(vehicle)}
+              {detailLine(vehicle, t)}
             </p>
 
             <div className="flex items-center gap-gutter-sm">
@@ -120,7 +124,9 @@ export function VehicleCard({
               {vehicle.colour ? (
                 <span className="inline-flex min-w-0 items-center gap-1 font-sans text-label-sm text-ink-variant">
                   <ColourSwatch colour={vehicle.colour} />
-                  <span className="truncate">{vehicle.colour}</span>
+                  <span className="truncate">
+                    {colourText(t, vehicle.colour)}
+                  </span>
                 </span>
               ) : null}
             </div>
@@ -133,14 +139,14 @@ export function VehicleCard({
             className={`${actionBase} bg-pale text-berry hover:bg-pale-high`}
           >
             <Icon name="eye" className="h-4 w-4" />
-            <span>Details</span>
+            <span>{t("garage.details")}</span>
           </Link>
           <Link
             href={`/garage/${vehicle.id}/edit`}
             className={`${actionBase} bg-canvas text-ink hover:bg-pale`}
           >
             <Icon name="edit" className="h-4 w-4" />
-            <span>Edit</span>
+            <span>{t("garage.edit")}</span>
           </Link>
           <DeleteVehicleForm vehicleId={vehicle.id} vehicleName={name} />
         </footer>
@@ -171,7 +177,7 @@ export function VehicleCard({
                 role="status"
                 className="absolute right-3 top-3 inline-flex items-center rounded-full bg-pale px-3 py-1 font-sans text-label-sm text-berry shadow-card"
               >
-                Default
+                {t("garage.default")}
               </span>
             ) : (
               <form
@@ -182,7 +188,7 @@ export function VehicleCard({
                   type="submit"
                   className="rounded-full bg-surface px-3 py-1 font-sans text-label-sm text-berry shadow-card transition-colors duration-[120ms] hover:bg-pale"
                 >
-                  Set Default
+                  {t("garage.setDefault")}
                 </button>
               </form>
             )}
@@ -192,7 +198,7 @@ export function VehicleCard({
             <div className="flex flex-col gap-1">
               <h2 className="font-display text-headline-md text-ink">{name}</h2>
               <p className="font-sans text-body-md text-ink-variant">
-                {detailLine(vehicle)}
+                {detailLine(vehicle, t)}
               </p>
             </div>
             <span className="shrink-0 rounded-md bg-canvas px-3 py-1 font-mono text-mono-md tabular-nums text-ink">
@@ -204,21 +210,23 @@ export function VehicleCard({
             {vehicle.colour ? (
               <span className="inline-flex items-center gap-1.5 font-sans text-label-sm text-ink-variant">
                 <ColourSwatch colour={vehicle.colour} size="h-3.5 w-3.5" />
-                <span>{vehicle.colour}</span>
+                <span>{colourText(t, vehicle.colour)}</span>
               </span>
             ) : null}
 
             {status.activePlace ? (
               <span className="rounded-full bg-success px-2.5 py-0.5 font-sans text-label-sm text-ink">
-                Parked at {status.activePlace}
+                {t("garage.parkedAt", { place: status.activePlace })}
               </span>
             ) : status.lastParkedAt ? (
               <span className="font-sans text-label-sm text-ink-variant">
-                Last parked {formatDay(status.lastParkedAt)}
+                {t("garage.lastParked", {
+                  when: formatDay(status.lastParkedAt),
+                })}
               </span>
             ) : (
               <span className="font-sans text-label-sm text-ink-variant">
-                Not parked yet
+                {t("garage.notParked")}
               </span>
             )}
           </div>
@@ -230,14 +238,14 @@ export function VehicleCard({
             className={`${actionBase} bg-pale text-berry hover:bg-pale-high`}
           >
             <Icon name="eye" className="h-4 w-4" />
-            <span>Details</span>
+            <span>{t("garage.details")}</span>
           </Link>
           <Link
             href={`/garage/${vehicle.id}/edit`}
             className={`${actionBase} bg-canvas text-ink hover:bg-pale`}
           >
             <Icon name="edit" className="h-4 w-4" />
-            <span>Edit</span>
+            <span>{t("garage.edit")}</span>
           </Link>
           <DeleteVehicleForm vehicleId={vehicle.id} vehicleName={name} />
         </footer>

@@ -2,8 +2,11 @@ import Link from "next/link";
 import { DeleteVehicleForm } from "@/components/garage/DeleteVehicleForm";
 import { LazyVehicleStage } from "@/components/three/LazyStages";
 import { Icon } from "@/components/icons/Icon";
-import { formatDate, formatDay, vehicleTypeLabel } from "@/lib/format";
+import { formatDate, formatDay } from "@/lib/format";
 import type { ParkingSession, Vehicle } from "@/lib/types";
+import { getTranslator } from "@/lib/i18n/server";
+import { colourText, vehicleTypeText } from "@/lib/i18n/labels";
+import type { Translator } from "@/lib/i18n/strings";
 
 export type HistoryRow = Pick<
   ParkingSession,
@@ -18,42 +21,54 @@ export type HistoryRow = Pick<
   | "ended_at"
 >;
 
-function spotLabelMobile(session: HistoryRow) {
+function spotLabelMobile(session: HistoryRow, t: Translator) {
   return (
     [
-      session.floor_level ? `Level ${session.floor_level}` : null,
+      session.floor_level
+        ? t("garage.floorLabel", { level: session.floor_level })
+        : null,
       session.zone?.trim() || null,
       session.bay_code,
     ]
       .filter(Boolean)
-      .join(" • ") || "Parking session"
+      .join(" • ") || t("garage.sessionFallback")
   );
 }
 
-function spotLabelDesktop(session: HistoryRow) {
+function spotLabelDesktop(session: HistoryRow, t: Translator) {
   const zone = session.zone?.trim();
-  const zoneLabel = zone ? (/zone/i.test(zone) ? zone : `${zone} Zone`) : null;
+  const zoneLabel = zone
+    ? /zone/i.test(zone)
+      ? zone
+      : t("garage.zoneLabel", { zone })
+    : null;
   const bay = session.bay_code?.trim();
-  const bayLabel = bay ? (/^bay\b/i.test(bay) ? bay : `Bay ${bay}`) : null;
+  const bayLabel = bay
+    ? /^bay\b/i.test(bay)
+      ? bay
+      : t("garage.bayLabel", { bay })
+    : null;
 
   return (
     [
-      session.floor_level ? `Level ${session.floor_level}` : null,
+      session.floor_level
+        ? t("garage.floorLabel", { level: session.floor_level })
+        : null,
       zoneLabel,
       bayLabel,
     ]
       .filter(Boolean)
       .join(" • ") ||
     session.address ||
-    "Parking session"
+    t("garage.sessionFallback")
   );
 }
 
-function BackButton() {
+function BackButton({ label }: { label: string }) {
   return (
     <Link
       href="/garage"
-      aria-label="Back to My Garage"
+      aria-label={label}
       className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-card transition-colors duration-[120ms] hover:bg-pale"
     >
       <Icon name="arrow-left" className="h-[22px] w-[22px]" />
@@ -89,18 +104,24 @@ function VehiclePhoto({
   );
 }
 
-function DefaultBadge({ className = "" }: { className?: string }) {
+function DefaultBadge({
+  label,
+  className = "",
+}: {
+  label: string;
+  className?: string;
+}) {
   return (
     <span
       role="status"
       className={`absolute right-3 top-3 inline-flex items-center rounded-full bg-pale px-3 py-1 font-sans text-label-sm text-berry shadow-card ${className}`}
     >
-      Default
+      {label}
     </span>
   );
 }
 
-export function VehicleDetailsView({
+export async function VehicleDetailsView({
   vehicle,
   history,
   totalSessions,
@@ -109,22 +130,24 @@ export function VehicleDetailsView({
   history: HistoryRow[];
   totalSessions: number;
 }) {
+  const { t } = await getTranslator();
   const name = vehicle.nickname?.trim() || `${vehicle.make} ${vehicle.model}`;
-  const typeLabel = vehicleTypeLabel(vehicle.vehicle_type);
+  const typeLabel = vehicleTypeText(t, vehicle.vehicle_type);
+  const colourLabel = colourText(t, vehicle.colour) || "—";
 
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* ------------------------------ Mobile header ------------------------------ */}
       <header className="flex items-center justify-between gap-gutter-sm lg:hidden">
         <div className="flex min-w-0 items-center gap-gutter-sm">
-          <BackButton />
+          <BackButton label={t("garage.backToGarage")} />
           <h1 className="truncate font-display text-headline-lg-mobile text-ink">
-            Vehicle Details
+            {t("garage.detailsTitle")}
           </h1>
         </div>
         <Link
           href={`/garage/${vehicle.id}/edit`}
-          aria-label="Edit Vehicle"
+          aria-label={t("garage.editVehicle")}
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-berry shadow-card transition-colors duration-[120ms] hover:bg-pale"
         >
           <Icon name="edit" className="h-5 w-5" />
@@ -134,7 +157,7 @@ export function VehicleDetailsView({
       {/* ----------------------------- Desktop header ------------------------------ */}
       <header className="hidden flex-wrap items-center justify-between gap-gutter-md lg:flex">
         <div className="flex min-w-0 items-center gap-gutter-md">
-          <BackButton />
+          <BackButton label={t("garage.backToGarage")} />
           <div className="min-w-0">
             <h1 className="truncate font-display text-headline-lg text-ink">
               {name}
@@ -151,7 +174,7 @@ export function VehicleDetailsView({
             className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-pale px-gutter-lg font-sans text-label-lg text-berry transition-colors duration-[120ms] hover:bg-pale-high"
           >
             <Icon name="edit" className="h-[18px] w-[18px]" />
-            <span>Edit Vehicle</span>
+            <span>{t("garage.editVehicle")}</span>
           </Link>
           <DeleteVehicleForm
             size="page"
@@ -166,7 +189,9 @@ export function VehicleDetailsView({
         <article className="flex flex-col gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-card lg:hidden">
           <div className="relative h-48 overflow-hidden rounded-lg">
             <VehiclePhoto vehicle={vehicle} className="h-full w-full" />
-            {vehicle.is_default ? <DefaultBadge /> : null}
+            {vehicle.is_default ? (
+              <DefaultBadge label={t("garage.default")} />
+            ) : null}
           </div>
 
           <div className="flex items-start justify-between gap-gutter-sm">
@@ -185,22 +210,24 @@ export function VehicleDetailsView({
 
           <dl className="grid grid-cols-3 gap-gutter-sm border-t border-line pt-3">
             <div className="flex min-w-0 flex-col">
-              <dt className="font-sans text-label-sm text-ink-variant">Type</dt>
+              <dt className="font-sans text-label-sm text-ink-variant">
+                {t("garage.type")}
+              </dt>
               <dd className="truncate font-sans text-title-md text-ink">
                 {typeLabel || "—"}
               </dd>
             </div>
             <div className="flex min-w-0 flex-col">
               <dt className="font-sans text-label-sm text-ink-variant">
-                Colour
+                {t("garage.colour")}
               </dt>
               <dd className="truncate font-sans text-title-md text-ink">
-                {vehicle.colour || "—"}
+                {colourLabel}
               </dd>
             </div>
             <div className="flex min-w-0 flex-col">
               <dt className="font-sans text-label-sm text-ink-variant">
-                Sessions
+                {t("garage.sessions")}
               </dt>
               <dd className="font-sans text-title-md tabular-nums text-ink">
                 {totalSessions}
@@ -213,13 +240,15 @@ export function VehicleDetailsView({
         <article className="hidden flex-col gap-gutter-md rounded-xl bg-surface p-gutter-lg shadow-card lg:col-span-5 lg:flex">
           <div className="relative h-60 overflow-hidden rounded-lg">
             <VehiclePhoto vehicle={vehicle} className="h-full w-full" />
-            {vehicle.is_default ? <DefaultBadge /> : null}
+            {vehicle.is_default ? (
+              <DefaultBadge label={t("garage.default")} />
+            ) : null}
           </div>
 
           <dl className="grid grid-cols-2 gap-gutter-md pt-2">
             <div className="flex flex-col rounded-md bg-canvas p-3">
               <dt className="font-sans text-label-sm text-ink-variant">
-                Registration
+                {t("garage.registration")}
               </dt>
               <dd className="mt-0.5 font-mono text-mono-md tabular-nums text-berry">
                 {vehicle.plate}
@@ -227,15 +256,15 @@ export function VehicleDetailsView({
             </div>
             <div className="flex flex-col rounded-md bg-canvas p-3">
               <dt className="font-sans text-label-sm text-ink-variant">
-                Colour
+                {t("garage.colour")}
               </dt>
               <dd className="mt-0.5 truncate font-sans text-title-md text-ink">
-                {vehicle.colour || "—"}
+                {colourLabel}
               </dd>
             </div>
             <div className="flex flex-col rounded-md bg-canvas p-3">
               <dt className="font-sans text-label-sm text-ink-variant">
-                Vehicle Type
+                {t("garage.typeLong")}
               </dt>
               <dd className="mt-0.5 truncate font-sans text-title-md text-ink">
                 {typeLabel || "—"}
@@ -243,7 +272,7 @@ export function VehicleDetailsView({
             </div>
             <div className="flex flex-col rounded-md bg-canvas p-3">
               <dt className="font-sans text-label-sm text-ink-variant">
-                Saved Sessions
+                {t("garage.savedSessions")}
               </dt>
               <dd className="mt-0.5 font-sans text-title-md tabular-nums text-ink">
                 {totalSessions}
@@ -254,11 +283,11 @@ export function VehicleDetailsView({
 
         {/* --------------------------- Parking history (mobile) -------------------------- */}
         <section
-          aria-label="Related parking history"
+          aria-label={t("garage.historyAria")}
           className="flex flex-col gap-gutter-sm lg:hidden"
         >
           <h2 className="font-display text-headline-md text-ink">
-            Parking History
+            {t("garage.history")}
           </h2>
 
           {history.length === 0 ? (
@@ -271,10 +300,10 @@ export function VehicleDetailsView({
               </span>
               <div className="flex flex-col">
                 <h3 className="font-sans text-title-md text-ink">
-                  No parking sessions yet
+                  {t("garage.noSessions")}
                 </h3>
                 <p className="font-sans text-body-md text-ink-variant">
-                  Save a spot and it will show up here.
+                  {t("garage.noSessionsCopy")}
                 </p>
               </div>
             </div>
@@ -297,7 +326,7 @@ export function VehicleDetailsView({
                         {session.place_name}
                       </h3>
                       <p className="truncate font-sans text-body-md text-ink-variant">
-                        {spotLabelMobile(session)}
+                        {spotLabelMobile(session, t)}
                       </p>
                     </div>
                   </div>
@@ -308,7 +337,7 @@ export function VehicleDetailsView({
                     </span>
                   ) : (
                     <span className="shrink-0 rounded-full bg-success px-2.5 py-0.5 font-sans text-label-sm text-ink">
-                      Active
+                      {t("garage.active")}
                     </span>
                   )}
                 </article>
@@ -319,11 +348,11 @@ export function VehicleDetailsView({
 
         {/* -------------------------- Parking history (desktop) -------------------------- */}
         <section
-          aria-label="Related parking history"
+          aria-label={t("garage.historyAria")}
           className="hidden flex-col gap-gutter-md rounded-xl bg-surface p-gutter-lg shadow-card lg:col-span-7 lg:flex"
         >
           <h2 className="font-display text-headline-md text-ink">
-            Parking History for {name}
+            {t("garage.historyFor", { name })}
           </h2>
 
           {history.length === 0 ? (
@@ -335,7 +364,7 @@ export function VehicleDetailsView({
                 <Icon name="clock" className="h-[22px] w-[22px]" />
               </span>
               <p className="font-sans text-body-md text-ink-variant">
-                No parking sessions saved for this vehicle yet.
+                {t("garage.noSessionsForVehicle")}
               </p>
             </div>
           ) : (
@@ -357,7 +386,7 @@ export function VehicleDetailsView({
                         {session.place_name}
                       </h3>
                       <p className="truncate font-sans text-body-md text-ink-variant">
-                        {spotLabelDesktop(session)}
+                        {spotLabelDesktop(session, t)}
                       </p>
                     </div>
                   </div>
@@ -368,7 +397,7 @@ export function VehicleDetailsView({
                     </span>
                   ) : (
                     <span className="shrink-0 rounded-full bg-success px-2.5 py-1 font-sans text-label-sm text-ink">
-                      Active
+                      {t("garage.active")}
                     </span>
                   )}
                 </article>
@@ -385,7 +414,7 @@ export function VehicleDetailsView({
           className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-pale px-gutter-md font-sans text-label-lg text-berry transition-colors duration-[120ms] hover:bg-pale-high"
         >
           <Icon name="edit" className="h-[18px] w-[18px]" />
-          <span>Edit Vehicle</span>
+          <span>{t("garage.editVehicle")}</span>
         </Link>
         <DeleteVehicleForm
           size="page"

@@ -8,13 +8,17 @@ import {
 import { Icon } from "@/components/icons/Icon";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
+import { getTranslator } from "@/lib/i18n/server";
 import type { ParkingSession, Vehicle } from "@/lib/types";
 
-export const metadata: Metadata = {
-  title: "My Garage",
-  description: "All your favourite rides, in one place.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  return {
+    title: t("garage.title"),
+    description: t("garage.subtitle"),
+    robots: { index: false, follow: false },
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +34,7 @@ export default async function GaragePage({
 }) {
   const { shellUser } = await requireSession("/garage");
   const { error } = await searchParams;
+  const { t } = await getTranslator();
 
   const supabase = await createClient();
 
@@ -70,10 +75,10 @@ export default async function GaragePage({
         <header className="flex flex-wrap items-start justify-between gap-gutter-md lg:items-center">
           <div className="flex flex-col gap-1">
             <h1 className="font-display text-headline-lg-mobile text-ink lg:text-headline-lg">
-              My Garage
+              {t("garage.title")}
             </h1>
             <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
-              All your favourite rides, in one place.
+              {t("garage.subtitle")}
             </p>
           </div>
 
@@ -86,7 +91,7 @@ export default async function GaragePage({
               className="h-[18px] w-[18px] lg:h-5 lg:w-5"
               strokeWidth={2}
             />
-            <span>Add Vehicle</span>
+            <span>{t("garage.add")}</span>
           </Link>
         </header>
 
@@ -102,7 +107,7 @@ export default async function GaragePage({
         <main className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
           {vehicles.length > 0 ? (
             <section
-              aria-label="Registered vehicles"
+              aria-label={t("garage.registeredAria")}
               className="grid grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-2 lg:gap-gutter-lg"
             >
               {vehicles.map((vehicle) => (
@@ -120,7 +125,7 @@ export default async function GaragePage({
             </section>
           ) : (
             <section
-              aria-label="Your garage is empty"
+              aria-label={t("garage.emptyAria")}
               className="flex flex-col items-center gap-gutter-md rounded-xl bg-surface p-gutter-lg text-center shadow-card"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -133,11 +138,10 @@ export default async function GaragePage({
               />
               <div className="flex flex-col gap-1">
                 <h2 className="font-display text-headline-md text-ink">
-                  Your garage is empty
+                  {t("garage.emptyTitle")}
                 </h2>
                 <p className="font-sans text-body-md text-ink-variant">
-                  Add your first vehicle so PARKY knows which car is parked
-                  where.
+                  {t("garage.emptyCopy")}
                 </p>
               </div>
               <Link
@@ -145,7 +149,7 @@ export default async function GaragePage({
                 className="press inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
               >
                 <Icon name="plus" className="h-5 w-5" strokeWidth={2} />
-                <span>Add Vehicle</span>
+                <span>{t("garage.add")}</span>
               </Link>
             </section>
           )}
@@ -167,21 +171,17 @@ export default async function GaragePage({
                 <h3 className="font-sans text-title-md text-ink">
                   <span className="lg:hidden">
                     {vehicles.length > 0
-                      ? "Got another ride?"
-                      : "Start your garage"}
+                      ? t("garage.gotAnother")
+                      : t("garage.startGarage")}
                   </span>
                   <span className="hidden lg:inline">
-                    Keep every vehicle organized
+                    {t("garage.organize")}
                   </span>
                 </h3>
                 <p className="font-sans text-body-md text-ink-variant">
-                  <span className="lg:hidden">
-                    Add motorcycles, family cars, or rentals so PARKY remembers
-                    them all.
-                  </span>
+                  <span className="lg:hidden">{t("garage.addMoreCopy")}</span>
                   <span className="hidden lg:inline">
-                    Set your primary car as Default so PARKY pre-selects it
-                    whenever you save a parking spot.
+                    {t("garage.defaultCopy")}
                   </span>
                 </p>
               </div>
@@ -191,7 +191,7 @@ export default async function GaragePage({
               href="/garage/new"
               className="hidden min-h-12 shrink-0 items-center justify-center rounded-lg bg-surface px-gutter-lg py-3 font-sans text-label-lg text-berry shadow-card transition-colors duration-[120ms] hover:bg-canvas lg:inline-flex"
             >
-              Add Another Ride
+              {t("garage.addAnother")}
             </Link>
           </section>
         </main>

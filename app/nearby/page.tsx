@@ -3,12 +3,16 @@ import { AppShell } from "@/components/layout/AppShell";
 import { NearbyParkingView } from "@/components/parking/NearbyParkingView";
 import { fetchNearbyLots } from "@/lib/data/parking-locations";
 import { requireSession } from "@/lib/session";
+import { getTranslator } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Find Nearby Parking",
-  description: "Real car parks nearby, ranked by walking distance.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  return {
+    title: t("home.nearbyTitle"),
+    description: t("home.nearbyCopy"),
+    robots: { index: false, follow: false },
+  };
+}
 
 export const dynamic = "force-dynamic";
 

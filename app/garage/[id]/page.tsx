@@ -7,13 +7,17 @@ import {
 } from "@/components/garage/VehicleDetailsView";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
+import { getTranslator } from "@/lib/i18n/server";
 import type { Vehicle } from "@/lib/types";
 
-export const metadata: Metadata = {
-  title: "Vehicle Details",
-  description: "This vehicle's profile, plate and recent parking sessions.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  return {
+    title: t("garage.detailsTitle"),
+    description: t("garage.historyFor", { name: "" }).trim(),
+    robots: { index: false, follow: false },
+  };
+}
 
 export const dynamic = "force-dynamic";
 

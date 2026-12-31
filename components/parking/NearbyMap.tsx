@@ -13,6 +13,12 @@ type NearbyMapProps = {
   located: boolean;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Accessible name for the map canvas, in the driver's language. */
+  ariaLabel: string;
+  /** Formats a bay count ("1,200 bays") in the driver's language. */
+  baysLabel: (bays: number) => string;
+  /** The "You are here" tooltip, in the driver's language. */
+  youLabel: string;
   className?: string;
 };
 
@@ -27,10 +33,8 @@ function escapeHtml(value: string) {
     .replace(/>/g, "&gt;");
 }
 
-function tipMarkup(lot: NearbyLot) {
-  const meta = lot.capacity
-    ? `${lot.capacity.toLocaleString("en-MY")} bays`
-    : "";
+function tipMarkup(lot: NearbyLot, baysLabel: (bays: number) => string) {
+  const meta = lot.capacity ? baysLabel(lot.capacity) : "";
   return `<span class="parky-tip__text">${escapeHtml(lot.name)}</span>${
     meta ? `<span class="parky-tip__meta">${meta}</span>` : ""
   }`;
@@ -46,6 +50,9 @@ export function NearbyMap({
   located,
   selectedId,
   onSelect,
+  ariaLabel,
+  baysLabel,
+  youLabel,
   className,
 }: NearbyMapProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -55,6 +62,11 @@ export function NearbyMap({
   const markersRef = useRef(new Map<string, import("leaflet").CircleMarker>());
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
+  // Labels live in refs so re-renders with new closures don't rebuild the pins.
+  const baysLabelRef = useRef(baysLabel);
+  baysLabelRef.current = baysLabel;
+  const youLabelRef = useRef(youLabel);
+  youLabelRef.current = youLabel;
   // Leaflet is created asynchronously, so effects that add layers wait for it.
   const [ready, setReady] = useState(false);
 
@@ -136,7 +148,7 @@ export function NearbyMap({
         fillOpacity: 1,
       });
 
-      dot.bindTooltip(tipMarkup(lot), {
+      dot.bindTooltip(tipMarkup(lot, baysLabelRef.current), {
         permanent: true,
         direction: "top",
         offset: [0, active ? -12 : -10],
@@ -162,7 +174,7 @@ export function NearbyMap({
         fillColor: INK,
         fillOpacity: 1,
       });
-      you.bindTooltip("You are here", {
+      you.bindTooltip(youLabelRef.current, {
         permanent: true,
         direction: "bottom",
         offset: [0, 8],
@@ -208,7 +220,7 @@ export function NearbyMap({
         ref={hostRef}
         className="h-full w-full"
         role="application"
-        aria-label="Map of nearby car parks"
+        aria-label={ariaLabel}
       />
     </div>
   );

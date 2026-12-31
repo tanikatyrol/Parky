@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 export type HistoryItem = {
   id: string;
@@ -29,19 +30,20 @@ export function HistoryBoard({
   items: HistoryItem[];
   vehicles: VehicleFilter[];
 }) {
+  const { t } = useLanguage();
   const [filter, setFilter] = useState("all");
 
   const filters: Filter[] = useMemo(
     () => [
-      { key: "all", label: "All" },
-      { key: "active", label: "Active" },
-      { key: "completed", label: "Completed" },
+      { key: "all", label: t("history.filterAll") },
+      { key: "active", label: t("history.filterActive") },
+      { key: "completed", label: t("history.filterCompleted") },
       ...vehicles.map((vehicle) => ({
         key: vehicle.key,
         label: vehicle.label,
       })),
     ],
-    [vehicles],
+    [t, vehicles],
   );
 
   const visible = items.filter((item) => {
@@ -53,19 +55,24 @@ export function HistoryBoard({
 
   return (
     <section
-      aria-label="Parking history"
+      aria-label={t("history.boardAria")}
       className="flex flex-col gap-gutter-md"
     >
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm">
           <h2 className="font-display text-headline-md text-ink">
-            Parking History
+            {t("history.boardTitle")}
           </h2>
           <span
             className="font-sans text-label-sm tabular-nums text-ink-variant lg:rounded-full lg:bg-pale lg:px-2.5 lg:py-0.5 lg:text-berry"
             aria-live="polite"
           >
-            {visible.length} {visible.length === 1 ? "session" : "sessions"}
+            {t(
+              visible.length === 1
+                ? "history.sessionOne"
+                : "history.sessionMany",
+              { n: visible.length },
+            )}
           </span>
         </div>
 
@@ -100,7 +107,7 @@ export function HistoryBoard({
             <Icon name="clock" className="h-5 w-5" />
           </span>
           <p className="font-sans text-body-md text-ink-variant">
-            No sessions match this filter yet.
+            {t("history.noMatch")}
           </p>
         </div>
       ) : (
@@ -115,7 +122,7 @@ export function HistoryBoard({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={item.photoUrl}
-                  alt={`${item.place} parking bay`}
+                  alt={t("history.photoAlt", { place: item.place })}
                   className="h-16 w-16 shrink-0 rounded-md bg-pale object-cover lg:h-20 lg:w-20"
                 />
               ) : (
@@ -139,7 +146,9 @@ export function HistoryBoard({
                         : "bg-pale text-berry"
                     }`}
                   >
-                    {item.isActive ? "Active" : "Completed"}
+                    {item.isActive
+                      ? t("history.activeBadge")
+                      : t("history.completedBadge")}
                   </span>
                 </span>
 

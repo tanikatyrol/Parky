@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
+import { getTranslator } from "@/lib/i18n/server";
 
 function fail(nextPath: string, message: string): never {
   redirect(`${nextPath}?error=${encodeURIComponent(message)}`);
@@ -13,6 +14,7 @@ export async function setDefaultVehicle(vehicleId: string): Promise<void> {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in?next=/garage");
 
+  const { t } = await getTranslator();
   const supabase = await createClient();
 
   const { error: clearError } = await supabase
@@ -21,11 +23,7 @@ export async function setDefaultVehicle(vehicleId: string): Promise<void> {
     .eq("user_id", user.id)
     .eq("is_default", true);
 
-  if (clearError)
-    fail(
-      "/garage",
-      "We couldn't update your default vehicle. Please try again.",
-    );
+  if (clearError) fail("/garage", t("garage.error.default"));
 
   const { error } = await supabase
     .from("vehicles")
@@ -33,11 +31,7 @@ export async function setDefaultVehicle(vehicleId: string): Promise<void> {
     .eq("id", vehicleId)
     .eq("user_id", user.id);
 
-  if (error)
-    fail(
-      "/garage",
-      "We couldn't update your default vehicle. Please try again.",
-    );
+  if (error) fail("/garage", t("garage.error.default"));
 
   revalidatePath("/garage");
   revalidatePath("/home");
@@ -49,6 +43,7 @@ export async function deleteVehicle(vehicleId: string): Promise<void> {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in?next=/garage");
 
+  const { t } = await getTranslator();
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -57,8 +52,7 @@ export async function deleteVehicle(vehicleId: string): Promise<void> {
     .eq("id", vehicleId)
     .eq("user_id", user.id);
 
-  if (error)
-    fail("/garage", "We couldn't delete that vehicle. Please try again.");
+  if (error) fail("/garage", t("garage.error.delete"));
 
   revalidatePath("/garage");
   revalidatePath("/home");
@@ -95,6 +89,8 @@ export async function createVehicle(
   const user = await getSessionUser();
   if (!user) redirect("/sign-in?next=/garage/new");
 
+  const { t } = await getTranslator();
+
   const nickname = text(formData.get("nickname"));
   const make = text(formData.get("make"));
   const model = text(formData.get("model"));
@@ -108,18 +104,18 @@ export async function createVehicle(
     : "car";
 
   const fieldErrors: VehicleFormState["fieldErrors"] = {};
-  if (!make) fieldErrors.make = "Add the brand so PARKY can label your ride.";
-  if (!model) fieldErrors.model = "Add the model, e.g. Civic 2022.";
-  if (!plate) fieldErrors.plate = "Add the registration number.";
+  if (!make) fieldErrors.make = t("garage.error.make");
+  if (!model) fieldErrors.model = t("garage.error.model");
+  if (!plate) fieldErrors.plate = t("garage.error.plate");
 
   const photo = formData.get("photo");
   const hasPhoto = photo instanceof File && photo.size > 0;
 
   if (hasPhoto) {
     if (!PHOTO_TYPES.includes(photo.type)) {
-      fieldErrors.photo = "Please choose a JPG, PNG, WebP or AVIF image.";
+      fieldErrors.photo = t("garage.error.photoType");
     } else if (photo.size > MAX_PHOTO_BYTES) {
-      fieldErrors.photo = "That photo is over 5 MB — pick a smaller one.";
+      fieldErrors.photo = t("garage.error.photoSize");
     }
   }
 
@@ -138,10 +134,7 @@ export async function createVehicle(
       .upload(path, photo, { contentType: photo.type, upsert: false });
 
     if (uploadError) {
-      return {
-        error:
-          "We couldn't upload that photo. You can save the vehicle without one.",
-      };
+      return { error: t("garage.error.photoUpload") };
     }
 
     photoUrl = supabase.storage.from("parky").getPublicUrl(path).data.publicUrl;
@@ -164,7 +157,7 @@ export async function createVehicle(
   });
 
   if (error) {
-    return { error: "We couldn't save that vehicle. Please try again." };
+    return { error: t("garage.error.save") };
   }
 
   revalidatePath("/garage");
@@ -181,6 +174,7 @@ export async function updateVehicle(
   const user = await getSessionUser();
   if (!user) redirect(`/sign-in?next=/garage/${vehicleId}/edit`);
 
+  const { t } = await getTranslator();
   const supabase = await createClient();
 
   const { data: existingData } = await supabase
@@ -197,9 +191,7 @@ export async function updateVehicle(
   } | null;
 
   if (!existing) {
-    return {
-      error: "We couldn't find that vehicle. It may have been removed.",
-    };
+    return { error: t("garage.error.notFound") };
   }
 
   const nickname = text(formData.get("nickname"));
@@ -215,18 +207,18 @@ export async function updateVehicle(
     : "car";
 
   const fieldErrors: VehicleFormState["fieldErrors"] = {};
-  if (!make) fieldErrors.make = "Add the brand so PARKY can label your ride.";
-  if (!model) fieldErrors.model = "Add the model, e.g. Civic 2022.";
-  if (!plate) fieldErrors.plate = "Add the registration number.";
+  if (!make) fieldErrors.make = t("garage.error.make");
+  if (!model) fieldErrors.model = t("garage.error.model");
+  if (!plate) fieldErrors.plate = t("garage.error.plate");
 
   const photo = formData.get("photo");
   const hasPhoto = photo instanceof File && photo.size > 0;
 
   if (hasPhoto) {
     if (!PHOTO_TYPES.includes(photo.type)) {
-      fieldErrors.photo = "Please choose a JPG, PNG, WebP or AVIF image.";
+      fieldErrors.photo = t("garage.error.photoType");
     } else if (photo.size > MAX_PHOTO_BYTES) {
-      fieldErrors.photo = "That photo is over 5 MB — pick a smaller one.";
+      fieldErrors.photo = t("garage.error.photoSize");
     }
   }
 
@@ -244,10 +236,7 @@ export async function updateVehicle(
       .upload(path, photo, { contentType: photo.type, upsert: false });
 
     if (uploadError) {
-      return {
-        error:
-          "We couldn't upload that photo. Your other changes weren't saved.",
-      };
+      return { error: t("garage.error.photoUploadEdit") };
     }
 
     photoUrl = supabase.storage.from("parky").getPublicUrl(path).data.publicUrl;
@@ -268,7 +257,7 @@ export async function updateVehicle(
     .eq("user_id", user.id);
 
   if (error) {
-    return { error: "We couldn't save those changes. Please try again." };
+    return { error: t("garage.error.update") };
   }
 
   revalidatePath("/garage");

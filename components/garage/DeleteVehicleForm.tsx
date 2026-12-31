@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/icons/Icon";
 import { deleteVehicle } from "@/lib/actions/vehicles";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 const baseClass =
   "inline-flex w-full items-center justify-center gap-1 rounded-md bg-canvas px-2 font-sans text-label-sm text-error transition-colors duration-[120ms] hover:bg-error/10 lg:min-h-11 lg:gap-1.5 lg:px-3";
@@ -18,12 +19,14 @@ export function DeleteVehicleForm({
   vehicleName: string;
   size?: "compact" | "page";
 }) {
+  const { t } = useLanguage();
+
   return (
     <form
       action={deleteVehicle.bind(null, vehicleId)}
       onSubmit={(event) => {
         const confirmed = window.confirm(
-          `Delete ${vehicleName}? Past parking sessions stay in your history.`,
+          t("garage.deleteConfirm", { name: vehicleName }),
         );
         if (!confirmed) event.preventDefault();
       }}
@@ -37,7 +40,7 @@ export function DeleteVehicleForm({
           name="trash"
           className={size === "page" ? "h-[18px] w-[18px]" : "h-4 w-4"}
         />
-        <span>Delete</span>
+        <span>{t("garage.delete")}</span>
       </button>
     </form>
   );

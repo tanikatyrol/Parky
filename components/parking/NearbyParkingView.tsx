@@ -5,36 +5,44 @@ import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { NearbyMap } from "@/components/parking/NearbyMap";
 import {
-  formatCapacity,
   formatDistance,
   distanceMeters,
   NEARBY_FILTERS,
   NEARBY_MAP_VIEWPORT,
-  PLACE_TYPE_LABEL,
   type LatLng,
   type NearbyFeed,
   type NearbyFilter,
   type NearbyLot,
 } from "@/lib/data/nearby";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { bayCountText, featureText, placeTypeText } from "@/lib/i18n/labels";
+import type { TranslationKey, Translator } from "@/lib/i18n/strings";
+
+const FILTER_KEYS: Record<NearbyFilter, TranslationKey> = {
+  all: "nearby.filter.all",
+  free: "nearby.filter.free",
+  covered: "nearby.filter.covered",
+  ev: "nearby.filter.ev",
+};
 
 type RankedLot = NearbyLot & { distanceM: number | null };
 
-function metaLine(lot: RankedLot, variant: "short" | "long") {
-  const features = lot.features.map((f) =>
-    variant === "short" ? f.short : f.label,
-  );
-  const type = lot.placeType ? PLACE_TYPE_LABEL[lot.placeType] : null;
+function metaLine(lot: RankedLot, variant: "short" | "long", t: Translator) {
+  const features = lot.features.map((f) => featureText(t, f, variant));
+  const type = placeTypeText(t, lot.placeType);
   const away =
-    lot.distanceM === null ? null : `${formatDistance(lot.distanceM)} away`;
+    lot.distanceM === null
+      ? null
+      : t("nearby.away", { distance: formatDistance(lot.distanceM) });
   return [away, type, ...features].filter(Boolean).join(" • ");
 }
 
 /** What it costs, in the operator's own words when we have them. */
-function feeText(lot: NearbyLot) {
+function feeText(lot: NearbyLot, t: Translator) {
   if (lot.rate) return lot.rate;
-  if (lot.feeKind === "free") return "Free parking";
-  if (lot.feeKind === "paid") return "Paid · rate not listed";
-  return "Fee not listed";
+  if (lot.feeKind === "free") return t("nearby.freeParking");
+  if (lot.feeKind === "paid") return t("nearby.paidNoRate");
+  return t("nearby.feeNotListed");
 }
 
 function NearbyCard({
@@ -46,6 +54,7 @@ function NearbyCard({
   selected: boolean;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useLanguage();
   return (
     <article
       className={`flex flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md transition-shadow duration-[140ms] ${
@@ -56,25 +65,25 @@ function NearbyCard({
         <div className="min-w-0">
           <h2 className="font-sans text-title-md text-ink">{lot.name}</h2>
           <p className="font-sans text-body-md text-ink-variant lg:hidden">
-            {metaLine(lot, "short")}
+            {metaLine(lot, "short", t)}
           </p>
           <p className="hidden font-sans text-body-md text-ink-variant lg:block">
-            {metaLine(lot, "long")}
+            {metaLine(lot, "long", t)}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {lot.feeKind === "free" ? (
             <span className="rounded-full bg-success/15 px-2.5 py-0.5 font-sans text-label-sm text-success-strong">
-              Free
+              {t("nearby.free")}
             </span>
           ) : null}
           {lot.capacity ? (
             <span className="rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm tabular-nums text-berry">
-              {formatCapacity(lot.capacity)}
+              {bayCountText(t, lot.capacity)}
             </span>
           ) : lot.parkedNow ? (
             <span className="rounded-full bg-success/15 px-2.5 py-0.5 font-sans text-label-sm tabular-nums text-ink">
-              {`${lot.parkedNow} parked now`}
+              {t("nearby.parkedNow", { n: lot.parkedNow })}
             </span>
           ) : null}
         </div>
@@ -90,13 +99,13 @@ function NearbyCard({
                 : "text-ink-variant"
           }`}
         >
-          {feeText(lot)}
+          {feeText(lot, t)}
         </span>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => onSelect(lot.id)}
-            aria-label={`Show ${lot.name} on the map`}
+            aria-label={t("nearby.showOnMap", { name: lot.name })}
             aria-pressed={selected}
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-pale text-berry transition-colors duration-[120ms] hover:bg-pale-high"
           >
@@ -107,7 +116,7 @@ function NearbyCard({
             className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-berry px-4 font-sans text-label-sm text-white transition-colors duration-[120ms] hover:bg-berry-600 lg:gap-1.5"
           >
             <Icon name="add-location" className="h-4 w-4" strokeWidth={2} />
-            Park &amp; Save
+            {t("nearby.parkAndSave")}
           </Link>
         </div>
       </div>
@@ -122,6 +131,7 @@ function SourceNote({
   feed: NearbyFeed;
   freeCount: number;
 }) {
+  const { t } = useLanguage();
   const parked = feed.lots.reduce(
     (total, lot) => total + (lot.parkedNow ?? 0),
     0,
@@ -133,13 +143,21 @@ function SourceNote({
         className="h-1.5 w-1.5 rounded-full bg-success"
       />
       {parked > 0
-        ? `${parked} PARKY ${parked === 1 ? "car" : "cars"} parked now · ${feed.lots.length} car parks · ${freeCount} free`
-        : `Live · ${feed.lots.length} car parks · ${freeCount} free · bay counts update as drivers save`}
+        ? t("nearby.srcWithParked", {
+            cars: parked,
+            parks: feed.lots.length,
+            free: freeCount,
+          })
+        : t("nearby.srcLive", {
+            parks: feed.lots.length,
+            free: freeCount,
+          })}
     </p>
   );
 }
 
 export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
+  const { t } = useLanguage();
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<NearbyFilter>("all");
@@ -232,20 +250,26 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
         <div className="flex items-center gap-gutter-sm lg:gap-gutter-md">
           <Link
             href="/home"
-            aria-label="Back to Home"
+            aria-label={t("nearby.backHome")}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-card transition-colors duration-[120ms] hover:bg-pale"
           >
             <Icon name="arrow-left" className="h-[22px] w-[22px]" />
           </Link>
           <div>
             <h1 className="font-display text-headline-lg-mobile text-ink lg:text-headline-lg">
-              <span className="lg:hidden">Nearby Parking</span>
-              <span className="hidden lg:inline">Find Nearby Parking</span>
+              <span className="lg:hidden">{t("nearby.title")}</span>
+              <span className="hidden lg:inline">{t("home.nearbyTitle")}</span>
             </h1>
             <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
               {position
-                ? `${pool.length} car parks around you · ${freeCount} free · ranked by distance`
-                : `${pool.length} car parks · ${freeCount} free · share your location for distances`}
+                ? t("nearby.subtitleLocated", {
+                    n: pool.length,
+                    free: freeCount,
+                  })
+                : t("nearby.subtitleAll", {
+                    n: pool.length,
+                    free: freeCount,
+                  })}
             </p>
           </div>
         </div>
@@ -261,8 +285,8 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search mall, street, or zone..."
-              aria-label="Search nearby parking"
+              placeholder={t("nearby.searchPlaceholder")}
+              aria-label={t("nearby.searchAria")}
               className="min-h-12 w-full rounded-lg border border-line bg-surface pl-11 pr-4 font-sans text-body-md text-ink placeholder:text-ink-variant shadow-card focus:border-berry focus:outline-none focus:ring-2 focus:ring-pink/25"
             />
           </div>
@@ -275,10 +299,10 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
             <Icon name="pin" className="h-4 w-4" strokeWidth={2} />
             <span className="hidden sm:inline">
               {locating
-                ? "Locating…"
+                ? t("nearby.locating")
                 : position
-                  ? "Updated"
-                  : "Use my location"}
+                  ? t("nearby.updated")
+                  : t("nearby.useLocation")}
             </span>
           </button>
         </div>
@@ -286,7 +310,7 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
 
       <div
         role="group"
-        aria-label="Filter nearby parking"
+        aria-label={t("nearby.filterAria")}
         className="flex flex-nowrap items-center gap-gutter-sm overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible"
       >
         {NEARBY_FILTERS.map((chip) => {
@@ -303,7 +327,7 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
                   : "bg-surface text-ink-variant shadow-card hover:bg-pale"
               }`}
             >
-              {chip.label}
+              {t(FILTER_KEYS[chip.key])}
             </button>
           );
         })}
@@ -312,7 +336,7 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
       <div className="grid grid-cols-1 gap-gutter-lg lg:grid-cols-12 lg:items-start">
         <div className="flex flex-col gap-gutter-md lg:col-span-6">
           <section
-            aria-label="Map of nearby car parks"
+            aria-label={t("nearby.mapAria")}
             className="relative overflow-hidden rounded-xl border border-line bg-surface shadow-card lg:shadow-ambient"
           >
             <NearbyMap
@@ -321,25 +345,28 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
               located={Boolean(position)}
               selectedId={selected?.id ?? null}
               onSelect={setSelectedId}
+              ariaLabel={t("nearby.mapAria")}
+              baysLabel={(bays) => bayCountText(t, bays)}
+              youLabel={t("nearby.youAreHere")}
               className="h-64 w-full sm:h-72 lg:h-[22rem]"
             />
             <div className="pointer-events-none absolute left-2 top-2 z-[500] rounded-full bg-surface/92 px-2.5 py-1 font-sans text-label-sm text-berry shadow-card backdrop-blur">
-              {position ? "You are here" : "All PARKY listings"}
+              {position ? t("nearby.youAreHere") : t("nearby.allListings")}
             </div>
           </section>
 
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <SourceNote feed={feed} freeCount={freeCount} />
             <span className="font-sans text-label-sm text-ink-secondary">
-              Map © Esri · OpenStreetMap
+              {t("nearby.attribution")}
             </span>
           </div>
 
           {nothingClose && visible.length > 0 && nearestM !== null ? (
             <p className="rounded-lg bg-pale px-3 py-2 font-sans text-label-sm text-berry">
-              Closest listed car park is {formatDistance(nearestM)} away — PARKY
-              covers malls and free public parking across the Klang Valley, not
-              every neighbourhood yet.
+              {t("nearby.farNotice", {
+                distance: formatDistance(nearestM),
+              })}
             </p>
           ) : null}
 
@@ -351,12 +378,10 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
                 </span>
                 <div>
                   <p className="font-sans text-title-md text-ink">
-                    Where are you right now?
+                    {t("nearby.askTitle")}
                   </p>
                   <p className="font-sans text-label-sm text-ink-variant">
-                    PARKY won&rsquo;t guess — allow location and every car park
-                    here is ranked by your real distance. Until then this is the
-                    whole catalogue, A to Z, and the search box still works.
+                    {t("nearby.askCopy")}
                   </p>
                 </div>
               </div>
@@ -367,42 +392,54 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
                 className="press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-berry px-4 font-sans text-label-lg text-white shadow-card hover:opacity-95 disabled:opacity-60"
               >
                 <Icon name="locate" className="h-[18px] w-[18px]" />
-                <span>Use my location</span>
+                <span>{t("nearby.useLocation")}</span>
               </button>
             </div>
           ) : null}
 
           <section
-            aria-label="PARKY nearby tip"
+            aria-label={t("nearby.tipAria")}
             className="flex items-center gap-gutter-sm rounded-xl bg-pale p-3.5 lg:gap-gutter-md lg:p-gutter-md"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/mascot-helpful.png"
-              alt="Helpful PARKY"
+              alt={t("nearby.helpfulAlt")}
               width={1024}
               height={1024}
               className="h-12 w-12 shrink-0 rounded-lg bg-surface object-cover lg:h-16 lg:w-16"
             />
             <div>
               <span className="hidden font-sans text-label-sm text-berry lg:block">
-                PARKY Tip
+                {t("find.tip")}
               </span>
               <p className="font-sans text-body-md text-ink">
                 {!closest
-                  ? "No car parks in range right now. Try another search or clear the filter."
+                  ? t("nearby.tipNone")
                   : closest.distanceM === null
-                    ? `${closest.name} is listed here${closest.capacity ? ` with ${formatCapacity(closest.capacity)}` : ""}. Share your location and PARKY will tell you how far it is.`
-                    : `${closest.name} is the closest — ${formatDistance(
-                        closest.distanceM,
-                      )} away${closest.capacity ? `, ${formatCapacity(closest.capacity)}` : ""}.`}
+                    ? closest.capacity
+                      ? t("nearby.tipListedCap", {
+                          name: closest.name,
+                          capacity: bayCountText(t, closest.capacity),
+                        })
+                      : t("nearby.tipListedNoCap", { name: closest.name })
+                    : closest.capacity
+                      ? t("nearby.tipClosestCap", {
+                          name: closest.name,
+                          distance: formatDistance(closest.distanceM),
+                          capacity: bayCountText(t, closest.capacity),
+                        })
+                      : t("nearby.tipClosestNoCap", {
+                          name: closest.name,
+                          distance: formatDistance(closest.distanceM),
+                        })}
               </p>
             </div>
           </section>
         </div>
 
         <section
-          aria-label="Nearby parking locations"
+          aria-label={t("nearby.listAria")}
           id="nearby-list"
           className="flex flex-col gap-gutter-sm lg:col-span-6 lg:gap-gutter-md"
         >
@@ -426,11 +463,10 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
                 className="h-16 w-16 rounded-lg bg-pale object-cover"
               />
               <h2 className="font-display text-headline-md text-ink">
-                No parking matched
+                {t("nearby.noMatchTitle")}
               </h2>
               <p className="font-sans text-body-md text-ink-variant">
-                Try another search, or clear the filter to see everything
-                nearby.
+                {t("nearby.noMatchCopy")}
               </p>
               <button
                 type="button"
@@ -440,13 +476,15 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
                 }}
                 className="mt-1 inline-flex min-h-10 items-center rounded-lg bg-pale px-4 font-sans text-label-sm text-berry hover:bg-pale-high"
               >
-                Clear filters
+                {t("nearby.clearFilters")}
               </button>
             </div>
           ) : null}
 
           <p role="status" className="sr-only">
-            {`${visible.length} parking ${visible.length === 1 ? "location" : "locations"} shown`}
+            {t(visible.length === 1 ? "nearby.shownOne" : "nearby.shownMany", {
+              n: visible.length,
+            })}
           </p>
         </section>
       </div>

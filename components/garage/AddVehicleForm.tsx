@@ -15,7 +15,11 @@ import {
   modelsForBrand,
 } from "@/lib/data/car-catalogue";
 import type { Vehicle } from "@/lib/types";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { colourText } from "@/lib/i18n/labels";
+import type { TranslationKey } from "@/lib/i18n/strings";
 
+// `name` stays the value PARKY stores; the visible label is translated.
 const COLOURS = [
   { name: "White", hex: "#FFFFFF", ring: true },
   { name: "Black", hex: "#29252B", ring: false },
@@ -27,13 +31,13 @@ const COLOURS = [
   { name: "Other", hex: "#FFB45C", ring: false },
 ];
 
-const VEHICLE_TYPES = [
-  { value: "car", label: "Car" },
-  { value: "suv", label: "SUV" },
-  { value: "van", label: "Van / MPV" },
-  { value: "motorcycle", label: "Motorcycle" },
-  { value: "ev", label: "Electric vehicle" },
-  { value: "other", label: "Other" },
+const VEHICLE_TYPES: { value: string; labelKey: TranslationKey }[] = [
+  { value: "car", labelKey: "vehicleType.car" },
+  { value: "suv", labelKey: "vehicleType.suv" },
+  { value: "van", labelKey: "vehicleType.van" },
+  { value: "motorcycle", labelKey: "vehicleType.motorcycle" },
+  { value: "ev", labelKey: "vehicleType.ev" },
+  { value: "other", labelKey: "vehicleType.other" },
 ];
 
 const inputClass =
@@ -44,6 +48,7 @@ const errorClass = "font-sans text-label-sm text-error";
 const initialState: VehicleFormState = {};
 
 export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
+  const { t } = useLanguage();
   const editing = Boolean(vehicle);
   const [state, formAction, pending] = useActionState(
     vehicle ? updateVehicle.bind(null, vehicle.id) : createVehicle,
@@ -74,7 +79,9 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
         <img
           src={photoPreview ?? (vehicle?.photo_url as string)}
           alt={
-            photoPreview ? "Selected vehicle photo" : "Current vehicle photo"
+            photoPreview
+              ? t("vehicleForm.photoSelectedAlt")
+              : t("vehicleForm.photoCurrentAlt")
           }
           className="h-32 w-full rounded-lg object-cover lg:h-40"
         />
@@ -90,17 +97,17 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
       <div className="flex flex-col gap-0.5 lg:gap-1">
         <span className="font-sans text-title-md text-ink">
           {photoName
-            ? "Looking good!"
+            ? t("vehicleForm.lookingGood")
             : vehicle?.photo_url
-              ? "Vehicle photo"
-              : "Add a photo of your vehicle"}
+              ? t("vehicleForm.photoTitle")
+              : t("vehicleForm.addPhoto")}
         </span>
         <span className="font-sans text-body-md text-ink-variant">
           {photoName
             ? photoName
             : vehicle?.photo_url
-              ? "Upload another photo to replace the current one."
-              : "Upload a photo so you can recognise your car easily."}
+              ? t("vehicleForm.replacePhoto")
+              : t("vehicleForm.photoHint")}
         </span>
       </div>
 
@@ -120,7 +127,9 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
       >
         <Icon name="upload" className="h-4 w-4" />
         <span>
-          {photoName || vehicle?.photo_url ? "Change photo" : "Upload Photo"}
+          {photoName || vehicle?.photo_url
+            ? t("vehicleForm.changePhoto")
+            : t("vehicleForm.uploadPhoto")}
         </span>
       </button>
 
@@ -149,8 +158,7 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             className="h-14 w-14 shrink-0 rounded-lg bg-surface object-cover"
           />
           <p className="font-sans text-body-md text-ink">
-            Adding your plate and colour helps you spot your car faster in busy
-            malls.
+            {t("vehicleForm.tip")}
           </p>
         </div>
       </div>
@@ -167,11 +175,11 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
         ) : null}
 
         <label className="flex flex-col gap-gutter-xs">
-          <span className={labelClass}>Vehicle nickname</span>
+          <span className={labelClass}>{t("vehicleForm.nickname")}</span>
           <input
             type="text"
             name="nickname"
-            placeholder="My Daily Car"
+            placeholder={t("vehicleForm.nicknamePlaceholder")}
             autoComplete="off"
             defaultValue={vehicle?.nickname ?? ""}
             className={inputClass}
@@ -181,11 +189,11 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
         <div className="grid grid-cols-2 gap-gutter-sm lg:gap-gutter-md">
           <SuggestionField
             name="make"
-            label="Car brand"
+            label={t("vehicleForm.make")}
             value={make}
             onChange={setMake}
             options={BRAND_NAMES}
-            placeholder="Perodua"
+            placeholder={t("vehicleForm.makePlaceholder")}
             required
             error={state.fieldErrors?.make}
             inputClassName={inputClass}
@@ -194,24 +202,26 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
 
           <SuggestionField
             name="model"
-            label="Car model"
+            label={t("vehicleForm.model")}
             value={model}
             onChange={setModel}
             options={modelsForBrand(make)}
             placeholder={
-              findBrand(make) ? "Pick or type a model" : "Myvi 1.5 Advance"
+              findBrand(make)
+                ? t("vehicleForm.modelPick")
+                : t("vehicleForm.modelPlaceholder")
             }
             required
             error={state.fieldErrors?.model}
             inputClassName={inputClass}
             labelClassName={labelClass}
-            emptyHint="Pick a brand above for suggestions — or just type the model."
+            emptyHint={t("vehicleForm.modelEmptyHint")}
           />
         </div>
 
         <div className="grid grid-cols-1 gap-gutter-md lg:grid-cols-2">
           <label className="flex flex-col gap-gutter-xs">
-            <span className={labelClass}>Registration number</span>
+            <span className={labelClass}>{t("vehicleForm.plate")}</span>
             <input
               type="text"
               name="plate"
@@ -228,7 +238,7 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
           </label>
 
           <label className="flex flex-col gap-gutter-xs">
-            <span className={labelClass}>Vehicle type</span>
+            <span className={labelClass}>{t("vehicleForm.type")}</span>
             <select
               name="vehicle_type"
               defaultValue={vehicle?.vehicle_type ?? "car"}
@@ -236,7 +246,7 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             >
               {VEHICLE_TYPES.map((type) => (
                 <option key={type.value} value={type.value}>
-                  {type.label}
+                  {t(type.labelKey)}
                 </option>
               ))}
             </select>
@@ -245,9 +255,13 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
 
         <fieldset className="flex flex-col gap-gutter-sm">
           <legend className="flex w-full items-center justify-between">
-            <span className={labelClass}>Vehicle colour</span>
+            <span className={labelClass}>{t("vehicleForm.colour")}</span>
             <span className="font-sans text-label-sm text-berry">
-              {colour ?? (editing ? "Unchanged" : "Optional")}
+              {colour
+                ? colourText(t, colour)
+                : editing
+                  ? t("vehicleForm.unchanged")
+                  : t("vehicleForm.optional")}
             </span>
           </legend>
 
@@ -279,7 +293,7 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                   <span
                     className={`font-sans text-label-sm ${selected ? "text-berry" : "text-ink"}`}
                   >
-                    {option.name}
+                    {colourText(t, option.name)}
                   </span>
                 </label>
               );
@@ -293,14 +307,18 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             href={vehicle ? `/garage/${vehicle.id}` : "/garage"}
             className="inline-flex min-h-12 items-center justify-center rounded-lg bg-pale px-gutter-lg py-3 font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
           >
-            Cancel
+            {t("vehicleForm.cancel")}
           </Link>
           <button
             type="submit"
             disabled={pending}
             className="press inline-flex min-h-12 items-center justify-center rounded-lg bg-berry px-gutter-xl py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95 disabled:opacity-60"
           >
-            {pending ? "Saving…" : editing ? "Save changes" : "Save Vehicle"}
+            {pending
+              ? t("vehicleForm.saving")
+              : editing
+                ? t("vehicleForm.saveChanges")
+                : t("vehicleForm.save")}
           </button>
         </div>
       </div>
@@ -311,7 +329,11 @@ export function AddVehicleForm({ vehicle }: { vehicle?: Vehicle }) {
         disabled={pending}
         className="press inline-flex min-h-12 w-full items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3.5 font-sans text-label-lg text-white shadow-card hover:opacity-95 disabled:opacity-60 lg:hidden"
       >
-        {pending ? "Saving…" : editing ? "Save changes" : "Save Vehicle"}
+        {pending
+          ? t("vehicleForm.saving")
+          : editing
+            ? t("vehicleForm.saveChanges")
+            : t("vehicleForm.save")}
       </button>
     </form>
   );

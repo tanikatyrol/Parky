@@ -5,6 +5,8 @@ import {
   undoEndParkingSession,
 } from "@/lib/actions/parking";
 import { formatDayAndTime } from "@/lib/format";
+import { getTranslator } from "@/lib/i18n/server";
+import type { Translator } from "@/lib/i18n/strings";
 import type { ParkingSession, Vehicle } from "@/lib/types";
 
 function Stat({
@@ -35,9 +37,11 @@ function Stat({
 function EndSessionButton({
   sessionId,
   className,
+  label,
 }: {
   sessionId: string;
   className: string;
+  label: string;
 }) {
   return (
     <form
@@ -46,28 +50,32 @@ function EndSessionButton({
     >
       <button type="submit" className={className}>
         <Icon name="check-circle" className="h-5 w-5" />
-        <span>End Parking Session</span>
+        <span>{label}</span>
       </button>
     </form>
   );
 }
 
-export function ActiveParkingCard({
+function sessionSubtitle(session: ParkingSession, t: Translator) {
+  return session.note?.trim() || session.address || t("find.savedWith");
+}
+
+export async function ActiveParkingCard({
   session,
   vehicle,
 }: {
   session: ParkingSession;
   vehicle: Vehicle | null;
 }) {
+  const { t } = await getTranslator();
   const vehicleName =
     vehicle?.nickname?.trim() ||
-    (vehicle ? `${vehicle.make} ${vehicle.model}` : "Your vehicle");
+    (vehicle ? `${vehicle.make} ${vehicle.model}` : t("history.yourVehicle"));
   const plate = vehicle?.plate ?? "—";
-  const subtitle =
-    session.note?.trim() || session.address || "Saved with PARKY";
+  const subtitle = sessionSubtitle(session, t);
 
   return (
-    <section aria-label="Active parking session">
+    <section aria-label={t("history.activeAria")}>
       {/* Mobile */}
       <article className="flex flex-col gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-ambient lg:hidden">
         <header className="flex items-start justify-between gap-gutter-sm">
@@ -77,7 +85,7 @@ export function ActiveParkingCard({
                 role="status"
                 className="inline-flex items-center gap-1 rounded-full bg-success px-2.5 py-0.5 font-sans text-label-sm text-ink"
               >
-                Active Now
+                {t("history.activeNow")}
               </span>
               <span className="font-sans text-label-sm tabular-nums text-ink-variant">
                 {formatDayAndTime(session.started_at)}
@@ -95,7 +103,7 @@ export function ActiveParkingCard({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={session.photo_url}
-              alt={`${session.place_name} parking bay`}
+              alt={t("history.photoAlt", { place: session.place_name })}
               className="h-16 w-16 shrink-0 rounded-lg bg-pale object-cover"
             />
           ) : (
@@ -118,9 +126,9 @@ export function ActiveParkingCard({
             </span>
           </div>
           <div className="grid grid-cols-3 gap-gutter-sm border-t border-line pt-2">
-            <Stat label="Floor" value={session.floor_level || "—"} />
-            <Stat label="Zone" value={session.zone || "—"} />
-            <Stat label="Bay" value={session.bay_code || "—"} mono />
+            <Stat label={t("home.floor")} value={session.floor_level || "—"} />
+            <Stat label={t("home.zone")} value={session.zone || "—"} />
+            <Stat label={t("home.bay")} value={session.bay_code || "—"} mono />
           </div>
         </div>
 
@@ -130,11 +138,12 @@ export function ActiveParkingCard({
             className="press inline-flex min-h-12 w-full items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
           >
             <Icon name="car" className="h-5 w-5" />
-            <span>Find My Car</span>
+            <span>{t("home.findMyCar")}</span>
           </Link>
 
           <EndSessionButton
             sessionId={session.id}
+            label={t("history.endSession")}
             className="press inline-flex min-h-11 w-full items-center justify-center gap-gutter-sm rounded-lg bg-pale px-gutter-md py-2.5 font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
           />
         </footer>
@@ -146,7 +155,7 @@ export function ActiveParkingCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={session.photo_url}
-            alt={`${session.place_name} parking bay`}
+            alt={t("history.photoAlt", { place: session.place_name })}
             className="col-span-4 h-52 w-full rounded-lg bg-pale object-cover"
           />
         ) : (
@@ -166,7 +175,7 @@ export function ActiveParkingCard({
                   role="status"
                   className="inline-flex items-center rounded-full bg-success px-2.5 py-0.5 font-sans text-label-sm text-ink"
                 >
-                  Active Now
+                  {t("history.activeNow")}
                 </span>
                 <span className="font-sans text-label-sm tabular-nums text-ink-variant">
                   {formatDayAndTime(session.started_at)}
@@ -191,9 +200,9 @@ export function ActiveParkingCard({
           </div>
 
           <div className="grid grid-cols-3 gap-gutter-md rounded-md bg-canvas p-4">
-            <Stat label="Floor" value={session.floor_level || "—"} />
-            <Stat label="Zone" value={session.zone || "—"} />
-            <Stat label="Bay" value={session.bay_code || "—"} mono />
+            <Stat label={t("home.floor")} value={session.floor_level || "—"} />
+            <Stat label={t("home.zone")} value={session.zone || "—"} />
+            <Stat label={t("home.bay")} value={session.bay_code || "—"} mono />
           </div>
 
           <div className="flex flex-wrap items-center gap-gutter-md">
@@ -202,11 +211,12 @@ export function ActiveParkingCard({
               className="inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
             >
               <Icon name="car" className="h-5 w-5" />
-              <span>Find My Car</span>
+              <span>{t("home.findMyCar")}</span>
             </Link>
 
             <EndSessionButton
               sessionId={session.id}
+              label={t("history.endSession")}
               className="inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-pale px-gutter-lg py-3 font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
             />
           </div>
@@ -216,11 +226,16 @@ export function ActiveParkingCard({
   );
 }
 
-export function SessionEndedBanner({ session }: { session: ParkingSession }) {
+export async function SessionEndedBanner({
+  session,
+}: {
+  session: ParkingSession;
+}) {
+  const { t } = await getTranslator();
   return (
     <section
       role="status"
-      aria-label="Session completed"
+      aria-label={t("history.sessionEndedAria")}
       className="flex flex-wrap items-center justify-between gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-card lg:p-gutter-lg"
     >
       <div className="flex min-w-0 items-center gap-gutter-md">
@@ -234,10 +249,10 @@ export function SessionEndedBanner({ session }: { session: ParkingSession }) {
         />
         <div className="min-w-0">
           <h2 className="font-sans text-title-md text-ink">
-            Session completed!
+            {t("history.sessionEndedTitle")}
           </h2>
           <p className="truncate font-sans text-body-md text-ink-variant">
-            {session.place_name} has been moved to your parking history.
+            {t("history.sessionEndedCopy", { place: session.place_name })}
           </p>
         </div>
       </div>
@@ -250,7 +265,7 @@ export function SessionEndedBanner({ session }: { session: ParkingSession }) {
           type="submit"
           className="min-h-10 rounded-md bg-pale px-3 font-sans text-label-sm text-berry transition-colors hover:bg-pale-high lg:min-h-11 lg:rounded-lg lg:px-gutter-md lg:text-label-lg"
         >
-          Undo
+          {t("history.undo")}
         </button>
       </form>
     </section>
