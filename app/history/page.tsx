@@ -14,6 +14,7 @@ import { Icon } from "@/components/icons/Icon";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { formatDay, formatDayAndTime, formatDuration } from "@/lib/format";
+import { formatMoney } from "@/lib/format-money";
 import type { ParkingSession, Vehicle } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -74,6 +75,7 @@ export default async function MyParkingPage({
     return {
       id: session.id,
       place: session.place_name,
+      fee: session.fee_cents !== null ? formatMoney(session.fee_cents) : null,
       note: session.note,
       vehicleName: vehicle
         ? vehicle.nickname?.trim() || `${vehicle.make} ${vehicle.model}`
@@ -85,6 +87,26 @@ export default async function MyParkingPage({
       vehicleKey: vehicle?.id ?? null,
     };
   });
+
+  // What the month has actually cost, from fees the drivers recorded — never
+  // a projection from tariffs we merely happen to know.
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const thisMonth = sessions.filter(
+    (session) => new Date(session.started_at) >= monthStart,
+  );
+  const paid = thisMonth.filter((session) => session.fee_cents !== null);
+  const monthSpend = paid.reduce(
+    (total, session) => total + (session.fee_cents ?? 0),
+    0,
+  );
+  const placeCounts = new Map<string, number>();
+  for (const session of sessions) {
+    const key = session.place_name.trim();
+    if (!key) continue;
+    placeCounts.set(key, (placeCounts.get(key) ?? 0) + 1);
+  }
+  const mostParked = [...placeCounts.entries()].sort((a, b) => b[1] - a[1])[0];
 
   const vehicleFilters: VehicleFilter[] = vehicles
     .filter((vehicle) =>
@@ -127,6 +149,56 @@ export default async function MyParkingPage({
             <span className="hidden lg:inline">Save New Parking</span>
           </Link>
         </header>
+
+        {sessions.length > 0 ? (
+          <section
+            aria-label="Your parking at a glance"
+            className="grid grid-cols-2 gap-gutter-sm lg:grid-cols-4 lg:gap-gutter-md"
+          >
+            <div className="flex flex-col gap-0.5 rounded-xl bg-surface p-gutter-md shadow-card">
+              <span className="font-sans text-label-sm text-ink-variant">
+                Spent this month
+              </span>
+              <span className="font-display text-headline-md tabular-nums text-ink">
+                {monthSpend > 0 ? formatMoney(monthSpend) : "—"}
+              </span>
+              <span className="font-sans text-label-sm text-ink-secondary">
+                {paid.length > 0
+                  ? `across ${paid.length} ${paid.length === 1 ? "session" : "sessions"}`
+                  : "add what you paid when you save"}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-0.5 rounded-xl bg-surface p-gutter-md shadow-card">
+              <span className="font-sans text-label-sm text-ink-variant">
+                Sessions this month
+              </span>
+              <span className="font-display text-headline-md tabular-nums text-ink">
+                {thisMonth.length}
+              </span>
+              <span className="font-sans text-label-sm text-ink-secondary">
+                {sessions.length} saved all time
+              </span>
+            </div>
+
+            <div className="col-span-2 flex flex-col gap-0.5 rounded-xl bg-surface p-gutter-md shadow-card lg:col-span-2">
+              <span className="font-sans text-label-sm text-ink-variant">
+                Where you park most
+              </span>
+              <span className="truncate font-sans text-title-md text-ink">
+                {mostParked ? mostParked[0] : "—"}
+              </span>
+              <span className="font-sans text-label-sm text-ink-secondary">
+                {mostParked
+                  ? `${mostParked[1]} ${mostParked[1] === 1 ? "visit" : "visits"} · ${payCountLabel(
+                      paid.length,
+                      monthSpend,
+                    )}`
+                  : "Save a spot to start the tally"}
+              </span>
+            </div>
+          </section>
+        ) : null}
 
         {error ? (
           <p
@@ -188,4 +260,11 @@ export default async function MyParkingPage({
       </div>
     </AppShell>
   );
+}
+
+/** One honest sentence about whether this month's number is complete. */
+function payCountLabel(paidSessions: number, spend: number) {
+  if (paidSessions === 0) return "no fees recorded yet";
+  if (spend === 0) return "free parking only";
+  return "fees recorded by you";
 }

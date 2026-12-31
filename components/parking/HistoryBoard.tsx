@@ -12,6 +12,8 @@ export type HistoryItem = {
   spot: string;
   photoUrl: string | null;
   meta: string;
+  /** What was paid, already formatted; null when the driver skipped it. */
+  fee: string | null;
   isActive: boolean;
   vehicleKey: string | null;
 };
@@ -145,8 +147,13 @@ export function HistoryBoard({
                   {[item.vehicleName, item.spot].filter(Boolean).join(" • ")}
                 </span>
 
-                <span className="font-sans text-label-sm tabular-nums text-ink-variant">
-                  {item.meta}
+                <span className="flex flex-wrap items-center gap-1.5 font-sans text-label-sm tabular-nums text-ink-variant">
+                  <span>{item.meta}</span>
+                  {item.fee ? (
+                    <span className="rounded-full bg-pale px-2 py-0.5 font-mono text-[11px] text-berry">
+                      {item.fee}
+                    </span>
+                  ) : null}
                 </span>
               </span>
             </Link>

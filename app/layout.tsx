@@ -10,6 +10,7 @@ import "@fontsource/plus-jakarta-sans/latin-600.css";
 import "@fontsource/plus-jakarta-sans/latin-700.css";
 import "@fontsource/spline-sans-mono/latin-600.css";
 import "./globals.css";
+import { ServiceWorker } from "@/components/pwa/ServiceWorker";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -22,6 +23,21 @@ export const metadata: Metadata = {
   description:
     "PARKY remembers where you parked. Save your parking spot, keep track of your vehicles in My Garage, and find your car again in seconds.",
   applicationName: "PARKY",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "PARKY",
+    statusBarStyle: "default",
+  },
+  // iOS still reads the Apple-prefixed flag for standalone launches.
+  other: { "apple-mobile-web-app-capable": "yes" },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
   openGraph: {
     title: "PARKY — Your little parking buddy",
     description:
@@ -53,7 +69,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }

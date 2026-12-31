@@ -48,20 +48,49 @@ const STEPS = [
   },
 ] as const;
 
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult:
+    | ((event: { results?: { 0?: { 0?: { transcript?: string } } } }) => void)
+    | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+type SpeechWindow = {
+  SpeechRecognition?: new () => SpeechRecognitionLike;
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+};
+
 const inputClass =
   "w-full min-h-12 rounded-md border border-line bg-surface px-gutter-md py-3 font-sans text-body-md text-ink placeholder:text-ink-variant focus:border-berry focus:outline-none";
 const labelClass = "font-sans text-label-lg text-ink";
 
 const initialState: ParkingFormState = {};
 
+export type LastSpot = {
+  place: string;
+  floor: string | null;
+  zone: string | null;
+  bay: string | null;
+  photoUrl: string | null;
+};
+
 export function SaveParkingFlow({
   vehicles,
   initialPlace,
   nearby = [],
+  lastSpots = [],
 }: {
   vehicles: Vehicle[];
   initialPlace?: string;
   nearby?: NearbyLot[];
+  /** What this driver last saved at each car park — PARKY remembers habits. */
+  lastSpots?: LastSpot[];
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(
@@ -80,6 +109,10 @@ export function SaveParkingFlow({
   const [zone, setZone] = useState("");
   const [bay, setBay] = useState("");
   const [note, setNote] = useState("");
+  const [fee, setFee] = useState("");
+  const [voiceReady, setVoiceReady] = useState(false);
+  const [listening, setListening] = useState(false);
+  const recognition = useRef<SpeechRecognitionLike | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     null,
   );
@@ -98,6 +131,15 @@ export function SaveParkingFlow({
     if (match) setCoords({ lat: match.lat, lng: match.lng });
     // Runs once on mount; later typing handles its own pin.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const speechWindow = window as unknown as SpeechWindow;
+    setVoiceReady(
+      Boolean(
+        speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition,
+      ),
+    );
   }, []);
 
   // If the driver has already allowed location, open the map where they are.
@@ -146,6 +188,13 @@ export function SaveParkingFlow({
   const copy = "copy" in current ? current.copy : current.copyMobile;
   const vehicle = vehicles.find((item) => item.id === vehicleId) ?? null;
 
+  // "Same as last time" — real history for this exact car park, not a guess.
+  const remembered =
+    lastSpots.find(
+      (spot) =>
+        spot.place.trim().toLowerCase() === placeName.trim().toLowerCase(),
+    ) ?? null;
+
   // The closest car park PARKY knows about, if the pin is basically on it.
   const nearbyMatch = (() => {
     if (!coords || nearby.length === 0) return null;
@@ -155,6 +204,13 @@ export function SaveParkingFlow({
       if (!best || distance < best.distance) best = { lot, distance };
     }
     return best && best.distance <= 250 ? best : null;
+  })();
+  // The operator's own tariff makes a good first guess at what was paid.
+  const rateAmount = (() => {
+    const rate = nearbyMatch?.lot.rate;
+    if (!rate) return null;
+    const match = rate.match(/RM\s*(\d+(?:\.\d{1,2})?)/i);
+    return match ? Number(match[1]).toFixed(2) : null;
   })();
 
   const goTo = (next: number) => {
@@ -213,6 +269,40 @@ export function SaveParkingFlow({
       },
       { enableHighAccuracy: true, timeout: 10_000 },
     );
+  };
+
+  /** Notes are easier said than typed, especially holding a bag in a lift lobby. */
+  const dictateNote = () => {
+    const speechWindow = window as unknown as SpeechWindow;
+    const Recognition =
+      speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    if (!Recognition) return;
+
+    if (listening) {
+      recognition.current?.stop();
+      setListening(false);
+      return;
+    }
+
+    const instance = new Recognition();
+    instance.lang = "en-MY";
+    instance.interimResults = false;
+    instance.maxAlternatives = 1;
+    instance.onresult = (event) => {
+      const said = event.results?.[0]?.[0]?.transcript?.trim();
+      if (said) {
+        setNote((value) => (value.trim() ? `${value.trim()} ${said}` : said));
+      }
+    };
+    instance.onend = () => setListening(false);
+    instance.onerror = () => setListening(false);
+    recognition.current = instance;
+    setListening(true);
+    try {
+      instance.start();
+    } catch {
+      setListening(false);
+    }
   };
 
   const openPhotoPicker = (capture: boolean) => {
@@ -357,6 +447,7 @@ export function SaveParkingFlow({
       <input type="hidden" name="zone" value={zone} />
       <input type="hidden" name="bay_code" value={bay} />
       <input type="hidden" name="note" value={note} />
+      <input type="hidden" name="fee" value={fee} />
       <input type="hidden" name="latitude" value={coords?.lat ?? ""} />
       <input type="hidden" name="longitude" value={coords?.lng ?? ""} />
 
@@ -712,6 +803,47 @@ export function SaveParkingFlow({
               </p>
             ) : null}
 
+            {remembered &&
+            !floor &&
+            !zone &&
+            !bay &&
+            [remembered.floor, remembered.zone, remembered.bay].some(
+              Boolean,
+            ) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (remembered.floor) setFloor(remembered.floor);
+                  if (remembered.zone) setZone(remembered.zone);
+                  if (remembered.bay) setBay(remembered.bay);
+                }}
+                className="flex items-center gap-gutter-sm rounded-xl bg-pale px-gutter-md py-3 text-left transition-colors hover:bg-pale-high"
+              >
+                <Icon
+                  name="history"
+                  className="h-5 w-5 shrink-0 text-berry"
+                  strokeWidth={2}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-sans text-label-lg text-ink">
+                    Last time you parked here
+                  </span>
+                  <span className="block truncate font-mono text-mono-md uppercase text-berry">
+                    {[
+                      remembered.floor ? `L${remembered.floor}` : null,
+                      remembered.zone,
+                      remembered.bay,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-full bg-berry px-3 py-1 font-sans text-label-sm text-white">
+                  Use it
+                </span>
+              </button>
+            ) : null}
+
             <div className="flex flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md shadow-card">
               <div className="flex items-center justify-between gap-gutter-sm">
                 <span className="font-sans text-label-lg text-ink">
@@ -764,7 +896,32 @@ export function SaveParkingFlow({
               </label>
 
               <label className="flex flex-col gap-gutter-xs">
-                <span className={labelClass}>Additional Notes</span>
+                <span className="flex items-center justify-between gap-gutter-sm">
+                  <span className={labelClass}>Additional Notes</span>
+                  {voiceReady ? (
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        dictateNote();
+                      }}
+                      aria-pressed={listening}
+                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-sans text-label-sm transition-colors duration-[120ms] ${
+                        listening
+                          ? "bg-berry text-white"
+                          : "bg-pale text-berry hover:bg-pale-high"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          listening ? "bg-white" : "bg-berry"
+                        }`}
+                      />
+                      {listening ? "Listening…" : "Speak instead"}
+                    </button>
+                  ) : null}
+                </span>
                 <textarea
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
@@ -772,6 +929,14 @@ export function SaveParkingFlow({
                   placeholder="Near North Lift pillar"
                   className={`${inputClass} resize-none`}
                 />
+                {listening ? (
+                  <span
+                    role="status"
+                    className="font-sans text-label-sm text-berry"
+                  >
+                    Say it out loud — PARKY types it for you.
+                  </span>
+                ) : null}
               </label>
             </div>
 
@@ -827,6 +992,51 @@ export function SaveParkingFlow({
                 <ReviewRow label="Bay" value={bay || "—"} mono />
                 <ReviewRow label="Note" value={note || "—"} />
               </dl>
+            </div>
+
+            <div className="flex flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md shadow-card">
+              <label className="flex flex-col gap-gutter-xs">
+                <span className={labelClass}>
+                  What did you pay?{" "}
+                  <span className="font-sans text-label-sm text-ink-secondary">
+                    optional
+                  </span>
+                </span>
+                <span className="flex gap-gutter-sm">
+                  <span className="relative flex-1">
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-sans text-body-md text-ink-variant">
+                      RM
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={fee}
+                      onChange={(event) => setFee(event.target.value)}
+                      placeholder="0.00"
+                      className={`${inputClass} pl-11 font-mono tabular-nums`}
+                    />
+                  </span>
+                  {rateAmount ? (
+                    <button
+                      type="button"
+                      onClick={() => setFee(rateAmount)}
+                      className="shrink-0 rounded-lg bg-pale px-3.5 font-sans text-label-sm text-berry transition-colors hover:bg-pale-high"
+                    >
+                      RM {rateAmount}
+                    </button>
+                  ) : null}
+                </span>
+                <span className="font-sans text-label-sm text-ink-secondary">
+                  {rateAmount
+                    ? `Operator's rate: ${nearbyMatch?.lot.rate}`
+                    : "PARKY totals this in My Parking — no maths on your part."}
+                </span>
+                {state.fieldErrors?.fee ? (
+                  <span className="font-sans text-label-sm text-error">
+                    {state.fieldErrors.fee}
+                  </span>
+                ) : null}
+              </label>
             </div>
 
             <div className="flex flex-wrap gap-gutter-sm">

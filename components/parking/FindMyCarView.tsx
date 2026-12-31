@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { ShareSpotButton } from "@/components/parking/ShareSpotButton";
+import { WalkBack } from "@/components/parking/WalkBack";
 import { endParkingSession } from "@/lib/actions/parking";
 import { formatDayAndTime } from "@/lib/format";
 import type { ParkingSession, Vehicle } from "@/lib/types";
@@ -42,6 +44,28 @@ export function FindMyCarView({
   vehicle: Vehicle | null;
 }) {
   const [found, setFound] = useState(false);
+
+  // The offline page is a cached shell, so the last spot has to be on the
+  // device itself. Written on every visit, read with no connection.
+  useEffect(() => {
+    if (session.latitude === null || session.longitude === null) return;
+    try {
+      localStorage.setItem(
+        "parky:last-spot",
+        JSON.stringify({
+          place: session.place_name,
+          floor: session.floor_level,
+          zone: session.zone,
+          bay: session.bay_code,
+          note: session.note,
+          photo: session.photo_url,
+          savedAt: session.started_at,
+        }),
+      );
+    } catch {
+      // Storage full or blocked — the page still works online.
+    }
+  }, [session]);
 
   const isActive = !session.ended_at;
   const vehicleName =
@@ -95,6 +119,8 @@ export function FindMyCarView({
         <Icon name="directions" className="h-5 w-5" />
         <span>Get Directions</span>
       </a>
+
+      <ShareSpotButton session={session} />
 
       <div className="grid grid-cols-2 gap-gutter-sm">
         {session.photo_url ? (
@@ -267,8 +293,17 @@ export function FindMyCarView({
               <p className="font-sans text-body-md text-ink-variant">
                 {session.address || "Saved with PARKY"}
               </p>
-              <span className="mt-1 font-sans text-label-sm tabular-nums text-ink-variant">
-                Saved {formatDayAndTime(session.started_at)}
+              <span className="mt-1 flex flex-wrap items-center gap-2 font-sans text-label-sm tabular-nums text-ink-variant">
+                <span>Saved {formatDayAndTime(session.started_at)}</span>
+                {session.fee_cents !== null ? (
+                  <span className="rounded-full bg-pale px-2 py-0.5 font-mono text-[11px] text-berry">
+                    Paid{" "}
+                    {new Intl.NumberFormat("en-MY", {
+                      style: "currency",
+                      currency: "MYR",
+                    }).format(session.fee_cents / 100)}
+                  </span>
+                ) : null}
               </span>
             </div>
 
@@ -298,6 +333,13 @@ export function FindMyCarView({
             chips={[bayZone]}
             className="h-48 w-full lg:h-64"
           />
+
+          {session.latitude !== null && session.longitude !== null ? (
+            <WalkBack
+              target={{ lat: session.latitude, lng: session.longitude }}
+              placeName={session.place_name}
+            />
+          ) : null}
 
           {session.photo_url ? (
             <a
@@ -335,6 +377,8 @@ export function FindMyCarView({
               <Icon name="directions" className="h-5 w-5" />
               <span>Get Directions</span>
             </a>
+
+            <ShareSpotButton session={session} />
 
             {isActive ? (
               <button

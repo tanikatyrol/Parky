@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/AppShell";
-import { SaveParkingFlow } from "@/components/parking/SaveParkingFlow";
+import {
+  SaveParkingFlow,
+  type LastSpot,
+} from "@/components/parking/SaveParkingFlow";
 import { fetchNearbyLots } from "@/lib/data/parking-locations";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
@@ -23,11 +26,34 @@ export default async function SaveParkingPage({
   const { shellUser } = await requireSession("/parking/save");
 
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("vehicles")
-    .select("*")
-    .order("is_default", { ascending: false })
-    .order("created_at", { ascending: true });
+  const [{ data }, historyResult] = await Promise.all([
+    supabase
+      .from("vehicles")
+      .select("*")
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: true }),
+    // Recent spots, so PARKY can offer "last time you parked here".
+    supabase
+      .from("parking_sessions")
+      .select("place_name, floor_level, zone, bay_code, photo_url, started_at")
+      .order("started_at", { ascending: false })
+      .limit(30),
+  ]);
+
+  const seenPlaces = new Set<string>();
+  const lastSpots: LastSpot[] = [];
+  for (const row of historyResult.data ?? []) {
+    const key = row.place_name.trim().toLowerCase();
+    if (!key || seenPlaces.has(key)) continue;
+    seenPlaces.add(key);
+    lastSpots.push({
+      place: row.place_name,
+      floor: row.floor_level,
+      zone: row.zone,
+      bay: row.bay_code,
+      photoUrl: row.photo_url,
+    });
+  }
 
   const vehicles = (data ?? []) as Vehicle[];
   // Known car parks, so the map can offer "you're at Mid Valley Megamall".
@@ -40,6 +66,7 @@ export default async function SaveParkingPage({
           vehicles={vehicles}
           initialPlace={place}
           nearby={lots}
+          lastSpots={lastSpots}
         />
       </div>
     </AppShell>

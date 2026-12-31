@@ -6,7 +6,9 @@ import { createClient, getSessionUser } from "@/lib/supabase/server";
 
 export type ParkingFormState = {
   error?: string;
-  fieldErrors?: Partial<Record<"vehicle_id" | "place_name" | "photo", string>>;
+  fieldErrors?: Partial<
+    Record<"vehicle_id" | "place_name" | "photo" | "fee", string>
+  >;
 };
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
@@ -41,10 +43,22 @@ export async function saveParkingSpot(
   const note = text(formData.get("note"));
   const latitude = coordinate(text(formData.get("latitude")));
   const longitude = coordinate(text(formData.get("longitude")));
+  const feeInput = text(formData.get("fee"));
 
   const fieldErrors: ParkingFormState["fieldErrors"] = {};
   if (!vehicleId) fieldErrors.vehicle_id = "Choose the car you parked.";
   if (!placeName) fieldErrors.place_name = "Tell PARKY where you parked.";
+
+  // Ringgit in, cents stored — and never a silent zero.
+  let feeCents: number | null = null;
+  if (feeInput) {
+    const amount = Number(feeInput.replace(/[^0-9.]/g, ""));
+    if (!Number.isFinite(amount) || amount < 0 || amount > 1000) {
+      fieldErrors.fee = "Enter the amount in ringgit, like 3.50";
+    } else {
+      feeCents = Math.round(amount * 100);
+    }
+  }
 
   const photo = formData.get("photo");
   const hasPhoto = photo instanceof File && photo.size > 0;
@@ -70,20 +84,27 @@ export async function saveParkingSpot(
     .maybeSingle();
 
   if (!vehicle) {
-    return { fieldErrors: { vehicle_id: "That vehicle is no longer in your garage." } };
+    return {
+      fieldErrors: { vehicle_id: "That vehicle is no longer in your garage." },
+    };
   }
 
   let photoUrl: string | null = null;
 
   if (hasPhoto) {
-    const extension = (photo.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const extension = (photo.name.split(".").pop() ?? "jpg")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
     const path = `${user.id}/parking/${crypto.randomUUID()}.${extension || "jpg"}`;
     const { error: uploadError } = await supabase.storage
       .from("parky")
       .upload(path, photo, { contentType: photo.type, upsert: false });
 
     if (uploadError) {
-      return { error: "We couldn't upload that photo. You can save the spot without one." };
+      return {
+        error:
+          "We couldn't upload that photo. You can save the spot without one.",
+      };
     }
 
     photoUrl = supabase.storage.from("parky").getPublicUrl(path).data.publicUrl;
@@ -97,7 +118,10 @@ export async function saveParkingSpot(
     .is("ended_at", null);
 
   if (closeError) {
-    return { error: "We couldn't wrap up your previous parking session. Please try again." };
+    return {
+      error:
+        "We couldn't wrap up your previous parking session. Please try again.",
+    };
   }
 
   const { error } = await supabase.from("parking_sessions").insert({
@@ -111,6 +135,7 @@ export async function saveParkingSpot(
     latitude,
     longitude,
     photo_url: photoUrl,
+    fee_cents: feeCents,
     started_at: new Date().toISOString(),
   });
 
