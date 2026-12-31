@@ -17,6 +17,12 @@ import {
   type TranslationKey,
   type Translator,
 } from "@/lib/i18n/strings";
+import { saveLanguage } from "@/lib/actions/language";
+
+/** One year, site-wide, lax — the server reads it on every request. */
+function writeLanguageCookie(language: Language) {
+  document.cookie = `${LANGUAGE_COOKIE}=${language}; path=/; max-age=31536000; samesite=lax`;
+}
 
 type LanguageContextValue = {
   language: Language;
@@ -41,19 +47,30 @@ export function LanguageProvider({
   const [language, setLanguageState] = useState<Language>(initialLanguage);
 
   // Keep the document's language honest for screen readers and hyphenation.
+  // On a device where the language came from the account rather than a cookie
+  // (new phone, cleared storage) this also plants the cookie, so later requests
+  // render straight from it instead of querying the profile again.
   useEffect(() => {
     document.documentElement.lang = language;
+    const stored = document.cookie
+      .split("; ")
+      .find((entry) => entry.startsWith(`${LANGUAGE_COOKIE}=`));
+    if (stored !== `${LANGUAGE_COOKIE}=${language}`) {
+      writeLanguageCookie(language);
+    }
   }, [language]);
 
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next);
-    document.cookie = `${LANGUAGE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    writeLanguageCookie(next);
     try {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
     } catch {
       // Private mode — the cookie still carries the choice.
     }
     document.documentElement.lang = next;
+    // Follows the driver onto their next device. Guests just skip this.
+    void saveLanguage(next).catch(() => {});
   }, []);
 
   const value = useMemo<LanguageContextValue>(
