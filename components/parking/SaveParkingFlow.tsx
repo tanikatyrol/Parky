@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { BayScanner } from "@/components/parking/BayScanner";
 import { PickerMap } from "@/components/parking/PickerMap";
 import { saveParkingSpot, type ParkingFormState } from "@/lib/actions/parking";
+import { scanBayPhoto, type BayScan } from "@/lib/actions/vision";
 import {
   distanceMeters,
   formatDistance,
@@ -30,19 +32,19 @@ const STEPS = [
   },
   {
     n: 3,
-    short: "Spot Details",
-    title: "Let's remember your parking spot.",
+    short: "Your Spot",
+    title: "Just photograph your bay.",
     copyMobile:
-      "Add your floor, zone, and bay so finding your car is effortless.",
-    copyDesktop: "Record your floor, zone, and bay number.",
+      "Point at the bay number or zone sign — PARKY reads it and fills the details.",
+    copyDesktop:
+      "Point at the bay number or zone sign — PARKY reads it for you.",
   },
   {
     n: 4,
-    short: "Photos",
-    title: "Take a quick photo!",
-    copyMobile:
-      "Snap a picture of your parking bay or nearby signs to help you remember.",
-    copyDesktop: "Snap a picture of your parking bay or nearby signs.",
+    short: "Confirm",
+    title: "Ready to save?",
+    copyMobile: "One last look, then PARKY remembers this spot for you.",
+    copyDesktop: "Check the details, then save.",
   },
 ] as const;
 
@@ -98,10 +100,19 @@ export function SaveParkingFlow({
 
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scan, setScan] = useState<BayScan | null>(null);
+  const [savedToPhone, setSavedToPhone] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** Values the last scan wrote, so a retake can replace them safely. */
+  const autoValues = useRef<{ floor?: string; zone?: string; bay?: string }>(
+    {},
+  );
 
   const current = STEPS[step - 1];
   const copy = "copy" in current ? current.copy : current.copyMobile;
+  const vehicle = vehicles.find((item) => item.id === vehicleId) ?? null;
 
   // The closest car park PARKY knows about, if the pin is basically on it.
   const nearbyMatch = (() => {
@@ -180,21 +191,126 @@ export function SaveParkingFlow({
     input.click();
   };
 
-  const onPhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  /** Reads the sign, then hands the fields to the form. Never blocks the flow. */
+  const readPhoto = async (file: File) => {
+    // A new photo makes the previous one's guesses stale — clear only those,
+    // never anything the driver typed themselves.
+    const previous = autoValues.current;
+    setFloor((value) => (value === previous.floor ? "" : value));
+    setZone((value) => (value === previous.zone ? "" : value));
+    setBay((value) => (value === previous.bay ? "" : value));
+    autoValues.current = {};
+
+    setScanning(true);
+    setScan(null);
+    setSavedToPhone(false);
+    try {
+      const payload = new FormData();
+      payload.append("photo", file);
+      const result = await scanBayPhoto(payload);
+      setScan(result);
+
+      if (result.floor) {
+        setFloor((value) => value || result.floor!);
+        autoValues.current.floor = result.floor;
+      }
+      if (result.zone) {
+        setZone((value) => value || result.zone!);
+        autoValues.current.zone = result.zone;
+      }
+      if (result.bay) {
+        setBay((value) => value || result.bay!);
+        autoValues.current.bay = result.bay;
+      }
+    } catch {
+      setScan({ status: "failed", reason: "unavailable" });
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const onPhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) {
       setPhotoName(null);
       setPhotoPreview(null);
+      setPhotoFile(null);
+      setScan(null);
       return;
     }
+
     setPhotoName(file.name);
     setPhotoPreview(URL.createObjectURL(file));
+    setPhotoFile(file);
+
+    // Phones hand over 4–8 MB originals; shrink before uploading or reading so
+    // the 5 MB storage rule and the OCR round trip both stay comfortable.
+    let prepared = file;
+    try {
+      prepared = await shrinkPhoto(file);
+    } catch {
+      prepared = file;
+    }
+    setPhotoFile(prepared);
+
+    if (prepared !== file && fileInput.current) {
+      try {
+        const transfer = new DataTransfer();
+        transfer.items.add(prepared);
+        fileInput.current.files = transfer.files;
+      } catch {
+        // Older browsers keep the original — the action still accepts it.
+      }
+    }
+
+    void readPhoto(prepared);
+  };
+
+  /** Straight to the phone's gallery — share sheet on iOS, download elsewhere. */
+  const savePhotoToPhone = async () => {
+    const file = photoFile;
+    if (!file) return;
+
+    const share = navigator as Navigator & {
+      canShare?: (data: ShareData) => boolean;
+    };
+    if (share.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: "My parking bay",
+          text: "Saved with PARKY",
+        });
+        setSavedToPhone(true);
+        return;
+      } catch (error) {
+        if ((error as DOMException)?.name === "AbortError") return;
+      }
+    }
+
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `parky-bay-${new Date().toISOString().slice(0, 10)}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    setSavedToPhone(true);
+  };
+
+  const rescanPhoto = () => {
+    if (photoFile) void readPhoto(photoFile);
   };
 
   const clearPhoto = () => {
     if (fileInput.current) fileInput.current.value = "";
     setPhotoName(null);
     setPhotoPreview(null);
+    setPhotoFile(null);
+    setScan(null);
+    setScanning(false);
+    setSavedToPhone(false);
   };
 
   const submitLabel =
@@ -211,6 +327,18 @@ export function SaveParkingFlow({
       <input type="hidden" name="note" value={note} />
       <input type="hidden" name="latitude" value={coords?.lat ?? ""} />
       <input type="hidden" name="longitude" value={coords?.lng ?? ""} />
+
+      {/* Kept outside the steps so the photo survives moving between them. */}
+      <input
+        ref={fileInput}
+        type="file"
+        name="photo"
+        accept="image/*"
+        className="sr-only"
+        aria-hidden="true"
+        tabIndex={-1}
+        onChange={onPhotoChange}
+      />
 
       {/* ------------------------------- Mobile header ------------------------------- */}
       <header className="flex flex-col gap-gutter-md lg:hidden">
@@ -529,148 +657,173 @@ export function SaveParkingFlow({
           </div>
         ) : null}
 
-        {/* Step 3 · Spot details */}
+        {/* Step 3 · Photo first, details second */}
         {step === 3 ? (
-          <div className="flex flex-col gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-card lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
-            <div className="grid grid-cols-2 gap-gutter-sm lg:gap-gutter-md">
+          <div className="flex flex-col gap-gutter-md">
+            <BayScanner
+              preview={photoPreview}
+              scanning={scanning}
+              scan={scan}
+              onCapture={() => openPhotoPicker(true)}
+              onUpload={() => openPhotoPicker(false)}
+              onRetake={() => openPhotoPicker(true)}
+              onRescan={rescanPhoto}
+              onSaveToPhone={savePhotoToPhone}
+              onClear={clearPhoto}
+              canSaveToPhone={Boolean(photoFile)}
+            />
+
+            {savedToPhone ? (
+              <p className="flex items-center gap-1.5 font-sans text-label-sm text-success-strong">
+                <Icon name="check-circle" className="h-4 w-4" />
+                Photo saved to your phone.
+              </p>
+            ) : null}
+
+            <div className="flex flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md shadow-card">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <span className="font-sans text-label-lg text-ink">
+                  Spot details
+                </span>
+                {scan?.status === "found" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm text-berry">
+                    <Icon name="sparkle" className="h-3.5 w-3.5" />
+                    Auto-filled
+                  </span>
+                ) : (
+                  <span className="font-sans text-label-sm text-ink-secondary">
+                    Optional
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-gutter-sm lg:gap-gutter-md">
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className={labelClass}>Floor / Level</span>
+                  <input
+                    type="text"
+                    value={floor}
+                    onChange={(event) => setFloor(event.target.value)}
+                    placeholder="P3"
+                    className={`${inputClass} uppercase`}
+                  />
+                </label>
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className={labelClass}>Parking Zone</span>
+                  <input
+                    type="text"
+                    value={zone}
+                    onChange={(event) => setZone(event.target.value)}
+                    placeholder="Pink"
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+
               <label className="flex flex-col gap-gutter-xs">
-                <span className={labelClass}>Floor / Level</span>
+                <span className={labelClass}>Parking Bay Number</span>
                 <input
                   type="text"
-                  value={floor}
-                  onChange={(event) => setFloor(event.target.value)}
-                  placeholder="P3"
-                  className={inputClass}
+                  value={bay}
+                  onChange={(event) => setBay(event.target.value)}
+                  placeholder="A-125"
+                  className={`${inputClass} font-mono text-mono-md uppercase`}
                 />
               </label>
+
               <label className="flex flex-col gap-gutter-xs">
-                <span className={labelClass}>Parking Zone</span>
-                <input
-                  type="text"
-                  value={zone}
-                  onChange={(event) => setZone(event.target.value)}
-                  placeholder="Pink"
-                  className={inputClass}
+                <span className={labelClass}>Additional Notes</span>
+                <textarea
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  rows={2}
+                  placeholder="Near North Lift pillar"
+                  className={`${inputClass} resize-none`}
                 />
               </label>
             </div>
 
-            <label className="flex flex-col gap-gutter-xs">
-              <span className={labelClass}>Parking Bay Number</span>
-              <input
-                type="text"
-                value={bay}
-                onChange={(event) => setBay(event.target.value)}
-                placeholder="A-125"
-                className={`${inputClass} font-mono text-mono-md uppercase`}
-              />
-            </label>
-
-            <label className="flex flex-col gap-gutter-xs">
-              <span className={labelClass}>Additional Notes</span>
-              <textarea
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                rows={3}
-                placeholder="Near North Lift pillar"
-                className={`${inputClass} resize-none lg:hidden`}
-              />
-              <input
-                type="text"
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="Near North Lift pillar"
-                className={`${inputClass} hidden lg:block`}
-              />
-            </label>
+            {state.fieldErrors?.photo ? (
+              <span className="font-sans text-label-sm text-error">
+                {state.fieldErrors.photo}
+              </span>
+            ) : null}
           </div>
         ) : null}
 
-        {/* Step 4 · Photo */}
+        {/* Step 4 · Confirm */}
         {step === 4 ? (
-          <div className="flex flex-col gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-card lg:grid lg:grid-cols-2 lg:items-center lg:gap-gutter-md lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
-            <div className="relative h-44 overflow-hidden rounded-lg bg-canvas lg:h-48">
+          <div className="flex flex-col gap-gutter-md">
+            <div className="overflow-hidden rounded-xl bg-surface shadow-card">
               {photoPreview ? (
-                <>
+                <div className="relative h-40 bg-canvas sm:h-48">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={photoPreview}
-                    alt="Parking bay preview"
+                    alt="Your parking bay"
                     className="h-full w-full object-cover"
                   />
                   <button
                     type="button"
-                    onClick={clearPhoto}
-                    aria-label="Remove photo"
-                    className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface text-error shadow-card"
+                    onClick={savePhotoToPhone}
+                    className="absolute bottom-3 right-3 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface/95 px-3 font-sans text-label-sm text-ink shadow-card"
                   >
-                    <Icon name="trash" className="h-[18px] w-[18px]" />
+                    <Icon name="smartphone" className="h-4 w-4" />
+                    <span>Save to phone</span>
                   </button>
-                </>
+                </div>
               ) : (
-                <span className="flex h-full w-full flex-col items-center justify-center gap-1 text-ink-variant">
-                  <Icon name="camera" className="h-8 w-8 text-berry" />
-                  <span className="font-sans text-label-sm">No photo yet</span>
-                </span>
+                <button
+                  type="button"
+                  onClick={() => goTo(3)}
+                  className="flex w-full items-center justify-center gap-1.5 bg-canvas py-gutter-md font-sans text-label-lg text-berry"
+                >
+                  <Icon name="camera" className="h-[18px] w-[18px]" />
+                  <span>Add a photo of your bay</span>
+                </button>
               )}
+
+              <dl className="divide-y divide-line">
+                <ReviewRow
+                  label="Vehicle"
+                  value={vehicle ? vehicleLabel(vehicle) : "—"}
+                  hint={vehicle?.plate}
+                />
+                <ReviewRow label="Where" value={placeName || "—"} />
+                <ReviewRow label="Floor" value={floor || "—"} mono />
+                <ReviewRow label="Zone" value={zone || "—"} />
+                <ReviewRow label="Bay" value={bay || "—"} mono />
+                <ReviewRow label="Note" value={note || "—"} />
+              </dl>
             </div>
 
-            <input
-              ref={fileInput}
-              type="file"
-              name="photo"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              className="sr-only"
-              onChange={onPhotoChange}
-            />
-
-            {/* Mobile buttons */}
-            <div className="grid grid-cols-2 gap-gutter-sm lg:hidden">
+            <div className="flex flex-wrap gap-gutter-sm">
               <button
                 type="button"
-                onClick={() => openPhotoPicker(true)}
-                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-pale px-3 font-sans text-label-lg text-berry"
+                onClick={() => goTo(3)}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-pale px-4 font-sans text-label-lg text-berry transition-colors duration-[120ms] hover:bg-pale-high"
               >
-                <Icon name="camera" className="h-[18px] w-[18px]" />
-                <span>Camera</span>
+                <Icon name="edit" className="h-[18px] w-[18px]" />
+                <span>Edit details</span>
               </button>
-              <button
-                type="button"
-                onClick={() => openPhotoPicker(false)}
-                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-canvas px-3 font-sans text-label-lg text-ink"
-              >
-                <Icon name="upload" className="h-[18px] w-[18px]" />
-                <span>Upload</span>
-              </button>
-            </div>
-
-            {/* Desktop buttons */}
-            <div className="hidden flex-col gap-gutter-sm lg:flex">
-              <button
-                type="button"
-                onClick={() => openPhotoPicker(true)}
-                className="inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-pale px-gutter-lg font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
-              >
-                <Icon name="camera" className="h-5 w-5" />
-                <span>Capture Photo</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => openPhotoPicker(false)}
-                className="inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-canvas px-gutter-lg font-sans text-label-lg text-ink transition-colors hover:bg-pale"
-              >
-                <Icon name="upload" className="h-5 w-5" />
-                <span>Upload Photo</span>
-              </button>
-              {photoName ? (
-                <span className="truncate text-center font-sans text-label-sm text-ink-variant">
-                  {photoName}
-                </span>
+              {!photoPreview ? (
+                <button
+                  type="button"
+                  onClick={() => goTo(3)}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-canvas px-4 font-sans text-label-lg text-ink transition-colors duration-[120ms] hover:bg-pale"
+                >
+                  <Icon name="camera" className="h-[18px] w-[18px]" />
+                  <span>Take a photo</span>
+                </button>
               ) : null}
             </div>
 
+            <p className="font-sans text-label-sm text-ink-secondary">
+              PARKY keeps this spot until you end the session from Home.
+            </p>
+
             {state.fieldErrors?.photo ? (
-              <span className="font-sans text-label-sm text-error lg:col-span-2">
+              <span className="font-sans text-label-sm text-error">
                 {state.fieldErrors.photo}
               </span>
             ) : null}
@@ -720,4 +873,70 @@ export function SaveParkingFlow({
       </footer>
     </form>
   );
+}
+
+function vehicleLabel(vehicle: Vehicle) {
+  return vehicle.nickname?.trim() || `${vehicle.make} ${vehicle.model}`.trim();
+}
+
+function ReviewRow({
+  label,
+  value,
+  hint,
+  mono,
+}: {
+  label: string;
+  value: string;
+  hint?: string | null;
+  mono?: boolean;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-gutter-md px-gutter-md py-3">
+      <dt className="shrink-0 font-sans text-label-sm text-ink-variant">
+        {label}
+      </dt>
+      <dd
+        className={`min-w-0 text-right font-sans text-body-md text-ink ${
+          mono ? "font-mono text-mono-md uppercase tabular-nums" : ""
+        }`}
+      >
+        <span className="break-words">{value}</span>
+        {hint ? (
+          <span className="ml-1.5 font-mono text-[11px] uppercase text-ink-secondary">
+            {hint}
+          </span>
+        ) : null}
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * Phones hand over multi-megabyte originals — resize to something that reads
+ * well at 1400px and uploads in a blink. Any failure keeps the original.
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) return file;
+
+  const maxEdge = 1400;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return file;
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close?.();
+
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.85),
+  );
+  if (!blob || blob.size >= file.size) return file;
+
+  const base = file.name.replace(/\.[^.]+$/, "") || "parking-bay";
+  return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
 }
