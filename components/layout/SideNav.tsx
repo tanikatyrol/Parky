@@ -5,32 +5,39 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { Avatar } from "@/components/layout/Avatar";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
+import type { TranslationKey } from "@/lib/i18n/strings";
 
 type NavItem = {
   href: string;
-  label: string;
+  labelKey: TranslationKey;
   icon: IconName;
   match: string[];
   primary?: boolean;
 };
 
 const items: NavItem[] = [
-  { href: "/home", label: "Home", icon: "home", match: ["/home"] },
-  { href: "/garage", label: "My Garage", icon: "car", match: ["/garage"] },
+  { href: "/home", labelKey: "nav.home", icon: "home", match: ["/home"] },
+  { href: "/garage", labelKey: "nav.garage", icon: "car", match: ["/garage"] },
   {
     href: "/parking/save",
-    label: "Save Parking",
+    labelKey: "nav.saveParking",
     icon: "add-location",
     match: ["/parking/save"],
     primary: true,
   },
   {
     href: "/history",
-    label: "My Parking",
+    labelKey: "nav.parking",
     icon: "history",
     match: ["/history"],
   },
-  { href: "/account", label: "Profile", icon: "person", match: ["/account"] },
+  {
+    href: "/account",
+    labelKey: "nav.profile",
+    icon: "person",
+    match: ["/account"],
+  },
 ];
 
 export function SideNav({
@@ -39,6 +46,7 @@ export function SideNav({
   user: { name: string; email: string; avatarUrl: string | null };
 }) {
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   return (
     <aside
@@ -48,7 +56,7 @@ export function SideNav({
       <div className="flex flex-col gap-gutter-lg">
         <Logo size="md" href="/home" />
 
-        <nav aria-label="Primary">
+        <nav aria-label={t("nav.primary")}>
           <ul className="flex flex-col gap-gutter-xs">
             {items.map((item) => {
               const active = item.match.some(
@@ -69,7 +77,7 @@ export function SideNav({
                     }`}
                   >
                     <Icon name={item.icon} className="h-5 w-5" />
-                    <span>{item.label}</span>
+                    <span>{t(item.labelKey)}</span>
                   </Link>
                 </li>
               );

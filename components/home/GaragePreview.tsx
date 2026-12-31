@@ -1,20 +1,27 @@
+"use client";
+
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { Vehicle } from "@/lib/types";
 
 export function GaragePreview({ vehicle }: { vehicle: Vehicle | null }) {
+  const { t } = useLanguage();
+
   return (
     <section
-      aria-label="Your Garage"
+      aria-label={t("home.garage")}
       className="flex flex-col gap-gutter-sm lg:col-span-5"
     >
       <div className="flex items-center justify-between gap-gutter-sm">
-        <h2 className="font-display text-headline-md text-ink">Your Garage</h2>
+        <h2 className="font-display text-headline-md text-ink">
+          {t("home.garage")}
+        </h2>
         <Link
           href="/garage"
           className="font-sans text-label-lg text-berry underline-offset-4 hover:underline"
         >
-          View My Garage
+          {t("home.viewGarage")}
         </Link>
       </div>
 
@@ -43,7 +50,7 @@ export function GaragePreview({ vehicle }: { vehicle: Vehicle | null }) {
               </h3>
               {vehicle.is_default ? (
                 <span className="shrink-0 rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm text-berry">
-                  Default
+                  {t("home.default")}
                 </span>
               ) : null}
             </div>
@@ -81,10 +88,10 @@ export function GaragePreview({ vehicle }: { vehicle: Vehicle | null }) {
           </span>
           <span className="flex flex-col">
             <span className="font-sans text-title-md text-ink">
-              Add your first vehicle
+              {t("home.addFirst")}
             </span>
             <span className="font-sans text-body-md text-ink-variant">
-              Save a plate once, park faster every time.
+              {t("home.addFirstCopy")}
             </span>
           </span>
         </Link>

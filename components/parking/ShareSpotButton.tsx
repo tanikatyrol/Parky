@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { ParkingSession } from "@/lib/types";
 
 function summary(session: ParkingSession) {
@@ -22,6 +23,7 @@ function summary(session: ParkingSession) {
 
 /** Sends the spot to whoever is meeting you — WhatsApp, Messages, anything. */
 export function ShareSpotButton({ session }: { session: ParkingSession }) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   const share = async () => {
@@ -30,7 +32,7 @@ export function ShareSpotButton({ session }: { session: ParkingSession }) {
 
     if (canShare) {
       try {
-        await navigator.share({ title: "My parking spot", text });
+        await navigator.share({ title: t("share.title"), text });
         return;
       } catch (error) {
         if ((error as DOMException)?.name === "AbortError") return;
@@ -64,7 +66,7 @@ export function ShareSpotButton({ session }: { session: ParkingSession }) {
         name={copied ? "check-circle" : "upload"}
         className={`h-[18px] w-[18px] ${copied ? "text-success-strong" : ""}`}
       />
-      <span>{copied ? "Copied" : "Share Spot"}</span>
+      <span>{copied ? t("share.copied") : t("share.button")}</span>
     </button>
   );
 }

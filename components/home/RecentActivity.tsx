@@ -1,9 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { formatDay } from "@/lib/format";
 import type { ParkingSession, Vehicle } from "@/lib/types";
 
-function spotSummary(session: ParkingSession, vehicle?: Vehicle) {
+function spotSummary(
+  session: ParkingSession,
+  vehicle: Vehicle | undefined,
+  fallback: string,
+) {
   const vehicleName =
     vehicle?.nickname?.trim() ||
     (vehicle ? `${vehicle.make} ${vehicle.model}` : null);
@@ -11,7 +18,7 @@ function spotSummary(session: ParkingSession, vehicle?: Vehicle) {
     .filter(Boolean)
     .join(", ");
 
-  return [vehicleName, spot].filter(Boolean).join(" • ") || "Parking session";
+  return [vehicleName, spot].filter(Boolean).join(" • ") || fallback;
 }
 
 export function RecentActivity({
@@ -21,20 +28,22 @@ export function RecentActivity({
   sessions: ParkingSession[];
   vehiclesById: Record<string, Vehicle>;
 }) {
+  const { t } = useLanguage();
+
   return (
     <section
-      aria-label="Recent parking activity"
+      aria-label={t("home.recent")}
       className="flex flex-col gap-gutter-sm lg:col-span-7"
     >
       <div className="flex items-center justify-between gap-gutter-sm">
         <h2 className="font-display text-headline-md text-ink">
-          Recent Activity
+          {t("home.recent")}
         </h2>
         <Link
           href="/history"
           className="font-sans text-label-lg text-berry underline-offset-4 hover:underline"
         >
-          View All History
+          {t("home.viewHistory")}
         </Link>
       </div>
 
@@ -48,10 +57,10 @@ export function RecentActivity({
           </span>
           <div className="flex flex-col">
             <h3 className="font-sans text-title-md text-ink">
-              No parking sessions yet
+              {t("home.noSessions")}
             </h3>
             <p className="font-sans text-body-md text-ink-variant">
-              Your saved spots will show up here.
+              {t("home.noSessionsCopy")}
             </p>
           </div>
         </div>
@@ -79,6 +88,7 @@ export function RecentActivity({
                       session.vehicle_id
                         ? vehiclesById[session.vehicle_id]
                         : undefined,
+                      t("home.sessionFallback"),
                     )}
                   </p>
                 </div>

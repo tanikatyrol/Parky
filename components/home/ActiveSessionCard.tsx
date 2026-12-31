@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { formatDayAndTime } from "@/lib/format";
 import type { ParkingSession, Vehicle } from "@/lib/types";
 
@@ -31,21 +34,22 @@ export function ActiveSessionCard({
   session: ParkingSession | null;
   vehicle: Vehicle | null;
 }) {
+  const { t } = useLanguage();
+
   if (!session) {
     return (
-      <section aria-label="Active parking session" className="lg:h-full">
+      <section aria-label={t("home.activeAria")} className="lg:h-full">
         <article className="flex flex-col gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-soft lg:p-gutter-lg">
           <header className="flex items-start justify-between gap-gutter-md">
             <div className="flex flex-col gap-1">
               <span className="inline-flex w-fit items-center gap-1 rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm text-berry">
-                Nothing parked yet
+                {t("home.nothingParked")}
               </span>
               <h2 className="mt-1 font-display text-headline-md text-ink">
-                Where&rsquo;s your car right now?
+                {t("home.whereCar")}
               </h2>
               <p className="font-sans text-body-md text-ink-variant">
-                Save your parking spot in a few taps and PARKY will remember the
-                floor, zone and bay for you.
+                {t("home.whereCarCopy")}
               </p>
             </div>
 
@@ -64,7 +68,7 @@ export function ActiveSessionCard({
             className="press inline-flex min-h-12 w-full items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
           >
             <Icon name="add-location" className="h-5 w-5" strokeWidth={2} />
-            <span>Save My Parking</span>
+            <span>{t("home.saveMyParking")}</span>
           </Link>
         </article>
       </section>
@@ -73,10 +77,10 @@ export function ActiveSessionCard({
 
   const vehicleName =
     vehicle?.nickname?.trim() ||
-    (vehicle ? `${vehicle.make} ${vehicle.model}` : "No vehicle linked");
+    (vehicle ? `${vehicle.make} ${vehicle.model}` : t("home.noVehicle"));
 
   return (
-    <section aria-label="Active parking session" className="lg:h-full">
+    <section aria-label={t("home.activeAria")} className="lg:h-full">
       <article className="flex h-full flex-col gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-ambient lg:p-gutter-lg">
         <header className="flex items-start justify-between gap-gutter-md">
           <div className="flex min-w-0 flex-col gap-1">
@@ -89,7 +93,7 @@ export function ActiveSessionCard({
                   className="h-1.5 w-1.5 rounded-full bg-ink/70"
                   aria-hidden="true"
                 />
-                Parked
+                {t("home.parked")}
               </span>
               <span className="font-sans text-label-sm tabular-nums text-ink-variant">
                 {formatDayAndTime(session.started_at)}
@@ -97,7 +101,7 @@ export function ActiveSessionCard({
             </div>
 
             <h2 className="mt-1 font-display text-headline-md text-ink">
-              Your car is parked!
+              {t("home.yourCarParked")}
             </h2>
             <p className="truncate font-sans text-title-md text-berry">
               {session.place_name}
@@ -125,9 +129,9 @@ export function ActiveSessionCard({
           </div>
 
           <dl className="grid grid-cols-3 gap-gutter-sm border-t border-line pt-2">
-            <Stat label="Floor" value={session.floor_level ?? "—"} />
-            <Stat label="Zone" value={session.zone?.trim() || "—"} />
-            <Stat label="Bay" value={session.bay_code ?? "—"} mono />
+            <Stat label={t("home.floor")} value={session.floor_level ?? "—"} />
+            <Stat label={t("home.zone")} value={session.zone?.trim() || "—"} />
+            <Stat label={t("home.bay")} value={session.bay_code ?? "—"} mono />
           </dl>
         </div>
 
@@ -136,7 +140,7 @@ export function ActiveSessionCard({
           className="press inline-flex min-h-12 w-full items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
         >
           <Icon name="car" className="h-5 w-5" />
-          <span>Find My Car</span>
+          <span>{t("home.findMyCar")}</span>
         </Link>
       </article>
     </section>

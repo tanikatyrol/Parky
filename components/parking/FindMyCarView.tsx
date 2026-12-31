@@ -4,10 +4,12 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { ShareSpotButton } from "@/components/parking/ShareSpotButton";
 import { WalkBack } from "@/components/parking/WalkBack";
 import { endParkingSession } from "@/lib/actions/parking";
 import { formatDayAndTime } from "@/lib/format";
+import type { TranslationKey } from "@/lib/i18n/strings";
 import type { ParkingSession, Vehicle } from "@/lib/types";
 
 const ParkingBayStage = dynamic(
@@ -18,22 +20,29 @@ const ParkingBayStage = dynamic(
   { ssr: false },
 );
 
-function buildTip(session: ParkingSession) {
+function buildTip(
+  session: ParkingSession,
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string,
+) {
   const parts: string[] = [];
 
-  if (session.floor_level) parts.push(`Head to Level ${session.floor_level}.`);
-
-  if (session.bay_code && session.zone) {
-    parts.push(`Your bay ${session.bay_code} is in the ${session.zone} Zone.`);
-  } else if (session.bay_code) {
-    parts.push(`Your bay is ${session.bay_code}.`);
-  } else if (session.zone) {
-    parts.push(`Look for the ${session.zone} Zone.`);
+  if (session.floor_level) {
+    parts.push(t("find.headLevel", { level: session.floor_level }));
   }
 
-  if (session.note) parts.push(`Look out for: ${session.note}.`);
+  if (session.bay_code && session.zone) {
+    parts.push(
+      t("find.bayInZone", { bay: session.bay_code, zone: session.zone }),
+    );
+  } else if (session.bay_code) {
+    parts.push(t("find.bayOnly", { bay: session.bay_code }));
+  } else if (session.zone) {
+    parts.push(t("find.zoneOnly", { zone: session.zone }));
+  }
 
-  return parts.join(" ") || "Your saved spot is right where you left it.";
+  if (session.note) parts.push(t("find.lookOut", { note: session.note }));
+
+  return parts.join(" ") || t("find.tipDefault");
 }
 
 export function FindMyCarView({
@@ -43,6 +52,7 @@ export function FindMyCarView({
   session: ParkingSession;
   vehicle: Vehicle | null;
 }) {
+  const { t } = useLanguage();
   const [found, setFound] = useState(false);
 
   // The offline page is a cached shell, so the last spot has to be on the
@@ -73,12 +83,14 @@ export function FindMyCarView({
     (vehicle ? `${vehicle.make} ${vehicle.model}` : "Your vehicle");
   const bayZone =
     [
-      session.bay_code ? `Bay ${session.bay_code}` : null,
-      session.zone ? `${session.zone} Zone` : null,
+      session.bay_code ? t("find.bayAndZone", { bay: session.bay_code }) : null,
+      session.zone ? t("find.zonePart", { zone: session.zone }) : null,
     ]
       .filter(Boolean)
       .join(" • ") ||
-    (session.floor_level ? `Level ${session.floor_level}` : "Saved spot");
+    (session.floor_level
+      ? `${t("find.level")} ${session.floor_level}`
+      : t("find.savedSpot"));
 
   const directionsHref =
     session.latitude !== null && session.longitude !== null
@@ -117,7 +129,7 @@ export function FindMyCarView({
         className="press inline-flex min-h-12 w-full items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
       >
         <Icon name="directions" className="h-5 w-5" />
-        <span>Get Directions</span>
+        <span>{t("find.getDirections")}</span>
       </a>
 
       <ShareSpotButton session={session} />
@@ -131,7 +143,7 @@ export function FindMyCarView({
             className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-pale px-gutter-md py-2.5 font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
           >
             <Icon name="camera" className="h-[18px] w-[18px]" />
-            <span>View Photos</span>
+            <span>{t("find.viewPhotos")}</span>
           </a>
         ) : (
           <span
@@ -139,7 +151,7 @@ export function FindMyCarView({
             className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-pale px-gutter-md py-2.5 font-sans text-label-lg text-berry/50"
           >
             <Icon name="camera" className="h-[18px] w-[18px]" />
-            <span>No Photos</span>
+            <span>{t("find.noPhotos")}</span>
           </span>
         )}
 
@@ -153,7 +165,7 @@ export function FindMyCarView({
               name="check-circle"
               className="h-[18px] w-[18px] text-success-strong"
             />
-            <span>Car Found</span>
+            <span>{t("find.carFound")}</span>
           </button>
         ) : (
           <Link
@@ -161,7 +173,7 @@ export function FindMyCarView({
             className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-surface px-gutter-md py-2.5 font-sans text-label-lg text-ink shadow-card transition-colors hover:bg-pale"
           >
             <Icon name="home" className="h-[18px] w-[18px]" />
-            <span>Back Home</span>
+            <span>{t("find.backHome")}</span>
           </Link>
         )}
       </div>
@@ -175,17 +187,17 @@ export function FindMyCarView({
         <div className="flex min-w-0 items-center gap-gutter-sm lg:gap-gutter-md">
           <Link
             href="/home"
-            aria-label="Back to Home"
+            aria-label={t("find.backToHome")}
             className="press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink shadow-card transition-colors duration-[120ms] hover:bg-pale"
           >
             <Icon name="arrow-left" className="h-[22px] w-[22px]" />
           </Link>
           <div className="min-w-0">
             <h1 className="truncate font-display text-headline-lg-mobile text-ink lg:text-headline-lg">
-              Let&rsquo;s find your car!
+              {t("find.title")}
             </h1>
             <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
-              PARKY remembers exactly where you left it.
+              {t("find.subtitle")}
             </p>
           </div>
         </div>
@@ -196,7 +208,7 @@ export function FindMyCarView({
             isActive ? "bg-success text-ink" : "bg-pale text-berry"
           }`}
         >
-          {isActive ? "Active Session" : "Completed"}
+          {isActive ? t("find.activeSession") : t("find.completed")}
         </span>
       </header>
 
@@ -204,7 +216,7 @@ export function FindMyCarView({
         {/* Left column */}
         <div className="flex flex-col gap-gutter-md lg:col-span-5">
           <section
-            aria-label="PARKY guidance"
+            aria-label={t("find.tip")}
             className="flex items-center gap-gutter-md rounded-xl bg-pale p-gutter-md"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -217,10 +229,10 @@ export function FindMyCarView({
             />
             <div className="flex min-w-0 flex-col gap-1">
               <span className="font-sans text-label-sm text-berry">
-                PARKY Tip
+                {t("find.tip")}
               </span>
               <p className="font-sans text-body-md text-pretty text-ink">
-                {buildTip(session)}
+                {buildTip(session, t)}
               </p>
             </div>
           </section>
@@ -249,7 +261,7 @@ export function FindMyCarView({
               <p className="truncate font-sans text-body-md text-ink-variant">
                 {vehicle
                   ? `${vehicle.make} ${vehicle.model}`
-                  : "Vehicle details unavailable"}
+                  : t("find.vehicleUnavailable")}
               </p>
               <span className="font-mono text-mono-md tabular-nums text-berry">
                 {vehicle?.plate ?? "—"}
@@ -261,7 +273,7 @@ export function FindMyCarView({
             <article className="hidden flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md shadow-card lg:flex">
               <div className="flex items-center justify-between">
                 <h2 className="font-sans text-title-md text-ink">
-                  Saved Bay Photo
+                  {t("find.savedPhoto")}
                 </h2>
                 <Icon name="images" className="h-5 w-5 text-berry" />
               </div>
@@ -291,13 +303,17 @@ export function FindMyCarView({
                 {session.place_name}
               </h2>
               <p className="font-sans text-body-md text-ink-variant">
-                {session.address || "Saved with PARKY"}
+                {session.address || t("find.savedWith")}
               </p>
               <span className="mt-1 flex flex-wrap items-center gap-2 font-sans text-label-sm tabular-nums text-ink-variant">
-                <span>Saved {formatDayAndTime(session.started_at)}</span>
+                <span>
+                  {t("find.savedAt", {
+                    when: formatDayAndTime(session.started_at),
+                  })}
+                </span>
                 {session.fee_cents !== null ? (
                   <span className="rounded-full bg-pale px-2 py-0.5 font-mono text-[11px] text-berry">
-                    Paid{" "}
+                    {t("find.paid")}{" "}
                     {new Intl.NumberFormat("en-MY", {
                       style: "currency",
                       currency: "MYR",
@@ -313,7 +329,7 @@ export function FindMyCarView({
                 isActive ? "bg-success text-ink" : "bg-pale text-berry"
               }`}
             >
-              {isActive ? "Active" : "Completed"}
+              {isActive ? t("find.active") : t("find.completed")}
             </span>
 
             <span className="hidden shrink-0 rounded-full bg-pale px-3 py-1 font-sans text-label-sm tabular-nums text-berry lg:inline-flex">
@@ -322,9 +338,9 @@ export function FindMyCarView({
           </div>
 
           <div className="grid grid-cols-3 gap-gutter-sm lg:gap-gutter-md">
-            {stat("Level", session.floor_level || "—")}
-            {stat("Zone", session.zone || "—", true)}
-            {stat("Bay", session.bay_code || "—", false, true)}
+            {stat(t("find.level"), session.floor_level || "—")}
+            {stat(t("home.zone"), session.zone || "—", true)}
+            {stat(t("home.bay"), session.bay_code || "—", false, true)}
           </div>
 
           {/* Interactive 3D view of the saved bay */}
@@ -356,10 +372,10 @@ export function FindMyCarView({
               />
               <span className="min-w-0 flex-1">
                 <span className="block font-sans text-label-lg text-ink">
-                  Saved Bay Photo
+                  {t("find.savedPhoto")}
                 </span>
                 <span className="block truncate font-sans text-body-md text-ink-variant">
-                  {session.note || "Tap to view"}
+                  {session.note || t("find.tapToView")}
                 </span>
               </span>
               <Icon name="images" className="h-5 w-5 shrink-0 text-berry" />
@@ -375,7 +391,7 @@ export function FindMyCarView({
               className="inline-flex min-h-12 min-w-[180px] flex-1 items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
             >
               <Icon name="directions" className="h-5 w-5" />
-              <span>Get Directions</span>
+              <span>{t("find.getDirections")}</span>
             </a>
 
             <ShareSpotButton session={session} />
@@ -387,7 +403,7 @@ export function FindMyCarView({
                 className="inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-pale px-gutter-lg py-3 font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
               >
                 <Icon name="check-circle" className="h-5 w-5" />
-                <span>Car Found</span>
+                <span>{t("find.carFound")}</span>
               </button>
             ) : (
               <Link
@@ -395,7 +411,7 @@ export function FindMyCarView({
                 className="inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-lg bg-pale px-gutter-lg py-3 font-sans text-label-lg text-berry transition-colors hover:bg-pale-high"
               >
                 <Icon name="home" className="h-5 w-5" />
-                <span>Back Home</span>
+                <span>{t("find.backHome")}</span>
               </Link>
             )}
           </div>
@@ -403,7 +419,7 @@ export function FindMyCarView({
 
         {/* Mobile actions */}
         <section
-          aria-label="Navigation actions"
+          aria-label={t("find.getDirections")}
           className="flex flex-col gap-gutter-sm lg:hidden"
         >
           {actions}
@@ -432,10 +448,10 @@ export function FindMyCarView({
                 id="found-title"
                 className="font-display text-headline-lg-mobile text-ink lg:text-headline-md"
               >
-                You found your car!
+                {t("find.foundTitle")}
               </h2>
               <p className="font-sans text-body-md text-ink-variant">
-                Another parking adventure completed!
+                {t("find.foundCopy")}
               </p>
             </div>
 
@@ -447,7 +463,7 @@ export function FindMyCarView({
                 type="submit"
                 className="press inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-berry px-gutter-lg py-3 font-sans text-label-lg text-white shadow-card hover:opacity-95"
               >
-                Done
+                {t("find.done")}
               </button>
             </form>
 
@@ -456,7 +472,7 @@ export function FindMyCarView({
               onClick={() => setFound(false)}
               className="font-sans text-label-lg text-berry underline-offset-2 hover:underline"
             >
-              Still looking
+              {t("find.stillLooking")}
             </button>
           </div>
         </div>

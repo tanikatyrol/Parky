@@ -3,33 +3,46 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
+import type { TranslationKey } from "@/lib/i18n/strings";
 
-type NavItem = { href: string; label: string; icon: IconName; match: string[] };
+type NavItem = {
+  href: string;
+  labelKey: TranslationKey;
+  icon: IconName;
+  match: string[];
+};
 
 const items: NavItem[] = [
-  { href: "/home", label: "Home", icon: "home", match: ["/home"] },
-  { href: "/garage", label: "My Garage", icon: "car", match: ["/garage"] },
+  { href: "/home", labelKey: "nav.home", icon: "home", match: ["/home"] },
+  { href: "/garage", labelKey: "nav.garage", icon: "car", match: ["/garage"] },
   {
     href: "/parking/save",
-    label: "Save",
+    labelKey: "nav.save",
     icon: "add-location",
     match: ["/parking/save"],
   },
   {
     href: "/history",
-    label: "My Parking",
+    labelKey: "nav.parking",
     icon: "history",
     match: ["/history"],
   },
-  { href: "/account", label: "Profile", icon: "person", match: ["/account"] },
+  {
+    href: "/account",
+    labelKey: "nav.profile",
+    icon: "person",
+    match: ["/account"],
+  },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t("nav.primary")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface shadow-soft lg:hidden"
     >
       <div className="mx-auto grid h-[72px] max-w-md grid-cols-5 items-center px-gutter-sm pb-[env(safe-area-inset-bottom)]">
@@ -47,7 +60,7 @@ export function BottomNav() {
               >
                 <Link
                   href={item.href}
-                  aria-label="Save Parking"
+                  aria-label={t("nav.saveParking")}
                   aria-current={active ? "page" : undefined}
                   className="press flex h-14 w-14 items-center justify-center rounded-full bg-berry text-white shadow-ambient hover:opacity-95"
                 >
@@ -58,7 +71,7 @@ export function BottomNav() {
                   />
                 </Link>
                 <span className="mt-1 font-sans text-label-sm font-semibold text-berry">
-                  {item.label}
+                  {t(item.labelKey)}
                 </span>
               </div>
             );
@@ -74,7 +87,7 @@ export function BottomNav() {
               }`}
             >
               <Icon name={item.icon} className="h-[22px] w-[22px]" />
-              <span className="truncate">{item.label}</span>
+              <span className="truncate">{t(item.labelKey)}</span>
             </Link>
           );
         })}

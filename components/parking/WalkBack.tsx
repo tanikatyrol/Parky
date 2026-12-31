@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 type Point = { lat: number; lng: number };
 
@@ -39,8 +40,8 @@ function compassPoint(degrees: number) {
   return points[Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
 }
 
-function formatMetres(metres: number) {
-  if (metres < 10) return "Right here";
+function formatMetres(metres: number, hereLabel: string) {
+  if (metres < 10) return hereLabel;
   if (metres < 1000) return `${Math.round(metres / 5) * 5} m`;
   return `${(metres / 1000).toFixed(1)} km`;
 }
@@ -56,6 +57,7 @@ export function WalkBack({
   target: Point;
   placeName: string;
 }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [distance, setDistance] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
@@ -123,7 +125,7 @@ export function WalkBack({
 
   const start = async () => {
     if (!navigator.geolocation) {
-      setMessage("This browser can't share your location.");
+      setMessage(t("walk.noGeo"));
       return;
     }
 
@@ -164,8 +166,8 @@ export function WalkBack({
       (error) => {
         setMessage(
           error.code === error.PERMISSION_DENIED
-            ? "Turn on location and PARKY can walk you back."
-            : "We lost your position — move towards a window or lift lobby.",
+            ? t("walk.permission")
+            : t("walk.lost"),
         );
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 2_000 },
@@ -191,13 +193,18 @@ export function WalkBack({
             <Icon name="directions" className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="font-sans text-title-md text-ink">Walk me back</h2>
+            <h2 className="font-sans text-title-md text-ink">
+              {t("walk.title")}
+            </h2>
             <p className="truncate font-sans text-label-sm text-ink-variant">
               {open
                 ? distance === null
-                  ? "Finding you…"
-                  : `${formatMetres(distance)} to ${placeName}`
-                : "Live distance from where you stand — works without signal."}
+                  ? t("walk.finding")
+                  : t("walk.distanceTo", {
+                      distance: formatMetres(distance, t("walk.here")),
+                      place: placeName,
+                    })
+                : t("walk.idle")}
             </p>
           </div>
         </div>
@@ -208,7 +215,7 @@ export function WalkBack({
             onClick={stop}
             className="shrink-0 rounded-full bg-pale px-3 py-1.5 font-sans text-label-sm text-berry"
           >
-            Stop
+            {t("walk.stop")}
           </button>
         ) : (
           <button
@@ -216,7 +223,7 @@ export function WalkBack({
             onClick={start}
             className="shrink-0 rounded-lg bg-berry px-3.5 py-2 font-sans text-label-sm text-white shadow-card hover:opacity-95"
           >
-            Start
+            {t("walk.start")}
           </button>
         )}
       </div>
@@ -240,12 +247,16 @@ export function WalkBack({
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-display text-headline-md tabular-nums text-ink">
-                {distance === null ? "—" : formatMetres(distance)}
+                {distance === null
+                  ? "—"
+                  : formatMetres(distance, t("walk.here"))}
               </p>
               <p className="font-sans text-label-sm text-ink-variant">
                 {arrow === null
-                  ? "Watch the distance fall as you walk."
-                  : `Head ${compassPoint((heading ?? 0) + arrow)}`}
+                  ? t("walk.watch")
+                  : t("walk.head", {
+                      direction: compassPoint((heading ?? 0) + arrow),
+                    })}
                 {accuracy !== null ? ` · ±${Math.round(accuracy)} m` : ""}
               </p>
               {warmer ? (
@@ -256,7 +267,7 @@ export function WalkBack({
                       : "text-ink-variant"
                   }`}
                 >
-                  {warmer === "warmer" ? "Getting warmer" : "Getting colder"}
+                  {warmer === "warmer" ? t("walk.warmer") : t("walk.colder")}
                 </p>
               ) : null}
             </div>
@@ -265,7 +276,7 @@ export function WalkBack({
             <p className="font-sans text-label-sm text-error">{message}</p>
           ) : null}
           <p className="font-sans text-label-sm text-ink-secondary">
-            Works offline — it only reads your phone&rsquo;s GPS and compass.
+            {t("walk.offline")}
           </p>
         </div>
       ) : null}

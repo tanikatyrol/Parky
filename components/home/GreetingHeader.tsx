@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { Avatar } from "@/components/layout/Avatar";
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 
 export function GreetingHeader({
   firstName,
@@ -13,6 +16,8 @@ export function GreetingHeader({
   email: string;
   avatarUrl: string | null;
 }) {
+  const { t } = useLanguage();
+
   return (
     <header className="flex items-center justify-between gap-gutter-md">
       <div className="flex min-w-0 items-center gap-gutter-sm lg:gap-gutter-md">
@@ -35,10 +40,10 @@ export function GreetingHeader({
 
         <div className="min-w-0">
           <h1 className="truncate font-display text-headline-lg-mobile text-ink lg:text-headline-lg">
-            Hey, {firstName}!
+            {t("home.greeting", { name: firstName })}
           </h1>
           <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
-            Ready for your next parking adventure?
+            {t("home.subtitle")}
           </p>
         </div>
       </div>
@@ -55,7 +60,7 @@ export function GreetingHeader({
 
         <Link
           href="/account"
-          aria-label="Notification settings"
+          aria-label={t("home.notifications")}
           className="press relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink shadow-card transition-colors duration-[120ms] hover:bg-pale lg:h-12 lg:w-12"
         >
           <Icon name="bell" className="h-[22px] w-[22px]" />

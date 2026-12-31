@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { AvatarUploader } from "@/components/profile/AvatarUploader";
 import { NotificationToggle } from "@/components/profile/NotificationToggle";
 import { ClearHistoryButton } from "@/components/settings/ClearHistoryButton";
@@ -189,6 +190,14 @@ export function AccountSettingsView({
                 is no PARKY password to change.
               </p>
             )}
+          </SettingsSection>
+
+          <SettingsSection
+            icon="globe"
+            title="Language"
+            description="PARKY speaks English, Bahasa Malaysia and 中文."
+          >
+            <LanguageSwitcher />
           </SettingsSection>
 
           <SettingsSection

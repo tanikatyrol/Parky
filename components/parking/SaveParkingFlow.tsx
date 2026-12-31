@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { BayScanner } from "@/components/parking/BayScanner";
 import { PickerMap } from "@/components/parking/PickerMap";
 import { saveParkingSpot, type ParkingFormState } from "@/lib/actions/parking";
@@ -14,39 +15,45 @@ import {
   type NearbyLot,
 } from "@/lib/data/nearby";
 import { MAP_CENTER } from "@/lib/map/tiles";
+import type { TranslationKey } from "@/lib/i18n/strings";
 import type { Vehicle } from "@/lib/types";
 
-const STEPS = [
+const STEPS: {
+  n: number;
+  shortKey: TranslationKey;
+  titleKey: TranslationKey;
+  copyKey?: TranslationKey;
+  copyMobileKey?: TranslationKey;
+  copyDesktopKey?: TranslationKey;
+}[] = [
   {
     n: 1,
-    short: "Select Vehicle",
-    title: "Which car did you park today?",
-    copy: "Choose the vehicle you want PARKY to remember.",
+    shortKey: "save.step1Short",
+    titleKey: "save.step1Title",
+    copyKey: "save.step1Copy",
   },
   {
     n: 2,
-    short: "Facility",
-    title: "Where did you park?",
-    copyMobile: "Search for the mall, building, or use your current location.",
-    copyDesktop: "Enter the parking facility or use your current location.",
+    shortKey: "save.step2Short",
+    titleKey: "save.step2Title",
+    copyMobileKey: "save.step2CopyMobile",
+    copyDesktopKey: "save.step2CopyDesktop",
   },
   {
     n: 3,
-    short: "Your Spot",
-    title: "Just photograph your bay.",
-    copyMobile:
-      "Point at the bay number or zone sign — PARKY reads it and fills the details.",
-    copyDesktop:
-      "Point at the bay number or zone sign — PARKY reads it for you.",
+    shortKey: "save.step3Short",
+    titleKey: "save.step3Title",
+    copyMobileKey: "save.step3CopyMobile",
+    copyDesktopKey: "save.step3CopyDesktop",
   },
   {
     n: 4,
-    short: "Confirm",
-    title: "Ready to save?",
-    copyMobile: "One last look, then PARKY remembers this spot for you.",
-    copyDesktop: "Check the details, then save.",
+    shortKey: "save.step4Short",
+    titleKey: "save.step4Title",
+    copyMobileKey: "save.step4CopyMobile",
+    copyDesktopKey: "save.step4CopyDesktop",
   },
-] as const;
+];
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -93,6 +100,7 @@ export function SaveParkingFlow({
   lastSpots?: LastSpot[];
 }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [state, formAction, pending] = useActionState(
     saveParkingSpot,
     initialState,
@@ -185,7 +193,6 @@ export function SaveParkingFlow({
   );
 
   const current = STEPS[step - 1];
-  const copy = "copy" in current ? current.copy : current.copyMobile;
   const vehicle = vehicles.find((item) => item.id === vehicleId) ?? null;
 
   // "Same as last time" — real history for this exact car park, not a guess.
@@ -225,17 +232,17 @@ export function SaveParkingFlow({
 
   const onNext = () => {
     if (step === 1 && !vehicleId) {
-      setStepError("Choose the car you parked.");
+      setStepError(t("save.chooseCar"));
       return;
     }
     if (step === 2) {
       if (!placeName.trim() && coords) {
-        setPlaceName("Dropped pin");
+        setPlaceName(t("save.droppedPin"));
         goTo(step + 1);
         return;
       }
       if (!placeName.trim()) {
-        setStepError("Tell PARKY where you parked, or drop a pin on the map.");
+        setStepError(t("save.needPlace"));
         return;
       }
     }
@@ -244,9 +251,7 @@ export function SaveParkingFlow({
 
   const useCurrentLocation = () => {
     if (!navigator.geolocation) {
-      setStepError(
-        "This browser can't share your location. Type the facility instead.",
-      );
+      setStepError(t("save.locationBlocked"));
       return;
     }
 
@@ -257,15 +262,13 @@ export function SaveParkingFlow({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         });
-        setPlaceName((name) => name.trim() || "My current location");
+        setPlaceName((name) => name.trim() || t("save.myLocation"));
         setLocating(false);
         setStepError(null);
       },
       () => {
         setLocating(false);
-        setStepError(
-          "We couldn't read your location. Type the facility instead.",
-        );
+        setStepError(t("save.locationFailed"));
       },
       { enableHighAccuracy: true, timeout: 10_000 },
     );
@@ -436,7 +439,11 @@ export function SaveParkingFlow({
   };
 
   const submitLabel =
-    step === 4 ? (pending ? "Saving…" : "Save Parking Spot") : "Continue";
+    step === 4
+      ? pending
+        ? t("save.saving")
+        : t("save.saveSpot")
+      : t("save.continue");
 
   return (
     <form action={formAction} className="flex flex-col gap-gutter-lg">
@@ -469,20 +476,20 @@ export function SaveParkingFlow({
           <button
             type="button"
             onClick={onBack}
-            aria-label="Go back"
+            aria-label={t("save.backAria")}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink shadow-card transition-colors duration-[120ms] hover:bg-pale"
           >
             <Icon name="arrow-left" className="h-[22px] w-[22px]" />
           </button>
 
           <span className="rounded-full bg-pale px-3 py-1 font-sans text-label-sm tabular-nums text-berry">
-            Step {step} of 4
+            {t("save.stepLabel", { n: step })}
           </span>
 
           <button
             type="button"
             onClick={() => router.push("/home")}
-            aria-label="Close"
+            aria-label={t("save.close")}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-variant shadow-card transition-colors duration-[120ms] hover:bg-pale"
           >
             <Icon name="close" className="h-5 w-5" />
@@ -503,21 +510,21 @@ export function SaveParkingFlow({
       <header className="hidden flex-wrap items-center justify-between gap-gutter-md lg:flex">
         <div>
           <h1 className="font-display text-headline-lg text-ink">
-            Save My Parking
+            {t("save.title")}
           </h1>
           <p className="font-sans text-body-lg text-ink-variant">
-            Remember your exact parking spot in four quick steps.
+            {t("save.intro")}
           </p>
         </div>
         <span className="rounded-full bg-pale px-3.5 py-1.5 font-sans text-label-sm tabular-nums text-berry">
-          Step {step} of 4
+          {t("save.stepLabel", { n: step })}
         </span>
       </header>
 
       <div
         className="hidden grid-cols-4 gap-gutter-sm lg:grid"
         role="tablist"
-        aria-label="Save parking steps"
+        aria-label={t("save.tabsAria")}
       >
         {STEPS.map((item) => {
           const active = item.n === step;
@@ -539,10 +546,10 @@ export function SaveParkingFlow({
               <span
                 className={`block font-sans text-label-sm ${active ? "text-berry" : "text-ink-variant"}`}
               >
-                Step {item.n}
+                {t("save.step", { n: item.n })}
               </span>
               <span className="block font-sans text-title-md text-ink">
-                {item.short}
+                {t(item.shortKey)}
               </span>
             </button>
           );
@@ -558,17 +565,19 @@ export function SaveParkingFlow({
       >
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-headline-lg-mobile text-ink lg:text-headline-md">
-            {current.title}
+            {t(current.titleKey)}
           </h2>
           <p className="font-sans text-body-md text-ink-variant">
-            {"copyMobile" in current ? (
+            {current.copyMobileKey && current.copyDesktopKey ? (
               <>
-                <span className="lg:hidden">{current.copyMobile}</span>
-                <span className="hidden lg:inline">{current.copyDesktop}</span>
+                <span className="lg:hidden">{t(current.copyMobileKey)}</span>
+                <span className="hidden lg:inline">
+                  {t(current.copyDesktopKey)}
+                </span>
               </>
-            ) : (
-              copy
-            )}
+            ) : current.copyKey ? (
+              t(current.copyKey)
+            ) : null}
           </p>
         </div>
 
@@ -587,15 +596,14 @@ export function SaveParkingFlow({
             {vehicles.length === 0 ? (
               <div className="flex flex-col items-center gap-gutter-sm rounded-xl bg-surface p-gutter-lg text-center shadow-card">
                 <p className="font-sans text-body-md text-ink-variant">
-                  You haven&rsquo;t added a vehicle yet — PARKY needs one to
-                  remember this spot.
+                  {t("save.noVehicles")}
                 </p>
                 <Link
                   href="/garage/new"
                   className="inline-flex min-h-11 items-center justify-center gap-gutter-sm rounded-lg bg-berry px-gutter-lg font-sans text-label-lg text-white"
                 >
                   <Icon name="plus" className="h-5 w-5" strokeWidth={2} />
-                  Add Vehicle
+                  {t("save.addVehicle")}
                 </Link>
               </div>
             ) : (
@@ -678,7 +686,7 @@ export function SaveParkingFlow({
               className="flex items-center justify-center gap-gutter-sm rounded-xl bg-pale p-gutter-md font-sans text-label-lg text-berry transition-colors duration-[120ms] hover:bg-pale-high"
             >
               <Icon name="plus" className="h-5 w-5" strokeWidth={2} />
-              <span>Add Another Vehicle</span>
+              <span>{t("save.addAnother")}</span>
             </Link>
           </div>
         ) : null}
@@ -688,7 +696,7 @@ export function SaveParkingFlow({
           <div className="flex flex-col gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-card lg:grid lg:grid-cols-2 lg:items-center lg:gap-gutter-md lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
             <div className="flex flex-col gap-gutter-md">
               <label className="flex flex-col gap-gutter-xs">
-                <span className={labelClass}>Parking facility or building</span>
+                <span className={labelClass}>{t("save.facilityLabel")}</span>
                 <span className="relative flex items-center">
                   <Icon
                     name="search"
@@ -712,7 +720,7 @@ export function SaveParkingFlow({
                         }
                       }
                     }}
-                    placeholder="Mid Valley Megamall"
+                    placeholder={t("save.facilityPlaceholder")}
                     className={`${inputClass} pl-11`}
                   />
                 </span>
@@ -731,7 +739,7 @@ export function SaveParkingFlow({
               >
                 <Icon name="locate" className="h-[18px] w-[18px]" />
                 <span>
-                  {locating ? "Finding you…" : "Use Current Location"}
+                  {locating ? t("save.findingYou") : t("save.useLocation")}
                 </span>
               </button>
             </div>
@@ -755,7 +763,7 @@ export function SaveParkingFlow({
                   </span>
                 ) : (
                   <span className="font-sans text-label-sm text-ink-secondary">
-                    No pin yet — tap the map or use your location.
+                    {t("save.noPin")}
                   </span>
                 )}
                 {nearbyMatch ? (
@@ -799,7 +807,7 @@ export function SaveParkingFlow({
             {savedToPhone ? (
               <p className="flex items-center gap-1.5 font-sans text-label-sm text-success-strong">
                 <Icon name="check-circle" className="h-4 w-4" />
-                Photo saved to your phone.
+                {t("save.photoSaved")}
               </p>
             ) : null}
 
@@ -826,7 +834,7 @@ export function SaveParkingFlow({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block font-sans text-label-lg text-ink">
-                    Last time you parked here
+                    {t("save.lastTime")}
                   </span>
                   <span className="block truncate font-mono text-mono-md uppercase text-berry">
                     {[
@@ -839,7 +847,7 @@ export function SaveParkingFlow({
                   </span>
                 </span>
                 <span className="shrink-0 rounded-full bg-berry px-3 py-1 font-sans text-label-sm text-white">
-                  Use it
+                  {t("save.useIt")}
                 </span>
               </button>
             ) : null}
@@ -847,23 +855,23 @@ export function SaveParkingFlow({
             <div className="flex flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md shadow-card">
               <div className="flex items-center justify-between gap-gutter-sm">
                 <span className="font-sans text-label-lg text-ink">
-                  Spot details
+                  {t("save.spotDetails")}
                 </span>
                 {scan?.status === "found" ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-pale px-2.5 py-0.5 font-sans text-label-sm text-berry">
                     <Icon name="sparkle" className="h-3.5 w-3.5" />
-                    Auto-filled
+                    {t("save.autoFilled")}
                   </span>
                 ) : (
                   <span className="font-sans text-label-sm text-ink-secondary">
-                    Optional
+                    {t("save.optional")}
                   </span>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-gutter-sm lg:gap-gutter-md">
                 <label className="flex flex-col gap-gutter-xs">
-                  <span className={labelClass}>Floor / Level</span>
+                  <span className={labelClass}>{t("save.floorLabel")}</span>
                   <input
                     type="text"
                     value={floor}
@@ -873,19 +881,19 @@ export function SaveParkingFlow({
                   />
                 </label>
                 <label className="flex flex-col gap-gutter-xs">
-                  <span className={labelClass}>Parking Zone</span>
+                  <span className={labelClass}>{t("save.zoneLabel")}</span>
                   <input
                     type="text"
                     value={zone}
                     onChange={(event) => setZone(event.target.value)}
-                    placeholder="Pink"
+                    placeholder={t("save.zoneLabel")}
                     className={inputClass}
                   />
                 </label>
               </div>
 
               <label className="flex flex-col gap-gutter-xs">
-                <span className={labelClass}>Parking Bay Number</span>
+                <span className={labelClass}>{t("save.bayLabel")}</span>
                 <input
                   type="text"
                   value={bay}
@@ -897,7 +905,7 @@ export function SaveParkingFlow({
 
               <label className="flex flex-col gap-gutter-xs">
                 <span className="flex items-center justify-between gap-gutter-sm">
-                  <span className={labelClass}>Additional Notes</span>
+                  <span className={labelClass}>{t("save.notesLabel")}</span>
                   {voiceReady ? (
                     <button
                       type="button"
@@ -918,7 +926,7 @@ export function SaveParkingFlow({
                           listening ? "bg-white" : "bg-berry"
                         }`}
                       />
-                      {listening ? "Listening…" : "Speak instead"}
+                      {listening ? t("save.listening") : t("save.speakInstead")}
                     </button>
                   ) : null}
                 </span>
@@ -926,7 +934,7 @@ export function SaveParkingFlow({
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
                   rows={2}
-                  placeholder="Near North Lift pillar"
+                  placeholder={t("save.notesPlaceholder")}
                   className={`${inputClass} resize-none`}
                 />
                 {listening ? (
@@ -934,7 +942,7 @@ export function SaveParkingFlow({
                     role="status"
                     className="font-sans text-label-sm text-berry"
                   >
-                    Say it out loud — PARKY types it for you.
+                    {t("save.listeningHint")}
                   </span>
                 ) : null}
               </label>
@@ -957,7 +965,7 @@ export function SaveParkingFlow({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={photoPreview}
-                    alt="Your parking bay"
+                    alt={t("scan.photoAlt")}
                     className="h-full w-full object-cover"
                   />
                   <button
@@ -966,7 +974,7 @@ export function SaveParkingFlow({
                     className="absolute bottom-3 right-3 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface/95 px-3 font-sans text-label-sm text-ink shadow-card"
                   >
                     <Icon name="smartphone" className="h-4 w-4" />
-                    <span>Save to phone</span>
+                    <span>{t("save.saveToPhone")}</span>
                   </button>
                 </div>
               ) : (
@@ -976,30 +984,33 @@ export function SaveParkingFlow({
                   className="flex w-full items-center justify-center gap-1.5 bg-canvas py-gutter-md font-sans text-label-lg text-berry"
                 >
                   <Icon name="camera" className="h-[18px] w-[18px]" />
-                  <span>Add a photo of your bay</span>
+                  <span>{t("save.takePhoto")}</span>
                 </button>
               )}
 
               <dl className="divide-y divide-line">
                 <ReviewRow
-                  label="Vehicle"
+                  label={t("save.reviewVehicle")}
                   value={vehicle ? vehicleLabel(vehicle) : "—"}
                   hint={vehicle?.plate}
                 />
-                <ReviewRow label="Where" value={placeName || "—"} />
-                <ReviewRow label="Floor" value={floor || "—"} mono />
-                <ReviewRow label="Zone" value={zone || "—"} />
-                <ReviewRow label="Bay" value={bay || "—"} mono />
-                <ReviewRow label="Note" value={note || "—"} />
+                <ReviewRow
+                  label={t("save.reviewWhere")}
+                  value={placeName || "—"}
+                />
+                <ReviewRow label={t("home.floor")} value={floor || "—"} mono />
+                <ReviewRow label={t("home.zone")} value={zone || "—"} />
+                <ReviewRow label={t("home.bay")} value={bay || "—"} mono />
+                <ReviewRow label={t("save.reviewNote")} value={note || "—"} />
               </dl>
             </div>
 
             <div className="flex flex-col gap-gutter-sm rounded-xl bg-surface p-gutter-md shadow-card">
               <label className="flex flex-col gap-gutter-xs">
                 <span className={labelClass}>
-                  What did you pay?{" "}
+                  {t("save.feeLabel")}{" "}
                   <span className="font-sans text-label-sm text-ink-secondary">
-                    optional
+                    {t("save.feeOptional")}
                   </span>
                 </span>
                 <span className="flex gap-gutter-sm">
@@ -1028,8 +1039,8 @@ export function SaveParkingFlow({
                 </span>
                 <span className="font-sans text-label-sm text-ink-secondary">
                   {rateAmount
-                    ? `Operator's rate: ${nearbyMatch?.lot.rate}`
-                    : "PARKY totals this in My Parking — no maths on your part."}
+                    ? t("save.feeRate", { rate: nearbyMatch?.lot.rate ?? "" })
+                    : t("save.feeHint")}
                 </span>
                 {state.fieldErrors?.fee ? (
                   <span className="font-sans text-label-sm text-error">
@@ -1046,7 +1057,7 @@ export function SaveParkingFlow({
                 className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-pale px-4 font-sans text-label-lg text-berry transition-colors duration-[120ms] hover:bg-pale-high"
               >
                 <Icon name="edit" className="h-[18px] w-[18px]" />
-                <span>Edit details</span>
+                <span>{t("save.editDetails")}</span>
               </button>
               {!photoPreview ? (
                 <button
@@ -1055,13 +1066,13 @@ export function SaveParkingFlow({
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-canvas px-4 font-sans text-label-lg text-ink transition-colors duration-[120ms] hover:bg-pale"
                 >
                   <Icon name="camera" className="h-[18px] w-[18px]" />
-                  <span>Take a photo</span>
+                  <span>{t("save.takePhoto")}</span>
                 </button>
               ) : null}
             </div>
 
             <p className="font-sans text-label-sm text-ink-secondary">
-              PARKY keeps this spot until you end the session from Home.
+              {t("save.keepsSpot")}
             </p>
 
             {state.fieldErrors?.photo ? (

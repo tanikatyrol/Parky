@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/icons/Icon";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
 import type { BayScan } from "@/lib/actions/vision";
 
 /**
@@ -32,14 +33,15 @@ export function BayScanner({
   onClear: () => void;
   canSaveToPhone: boolean;
 }) {
+  const { t } = useLanguage();
   const found = scan?.status === "found";
   const missed =
     !scanning && (scan?.status === "empty" || scan?.status === "failed");
   const readParts = found
     ? [
-        scan?.floor ? `Floor ${scan.floor}` : null,
-        scan?.zone ? `Zone ${toTitle(scan.zone)}` : null,
-        scan?.bay ? `Bay ${scan.bay}` : null,
+        scan?.floor ? t("scan.floorPart", { value: scan.floor }) : null,
+        scan?.zone ? t("scan.zonePart", { value: toTitle(scan.zone) }) : null,
+        scan?.bay ? t("scan.bayPart", { value: scan.bay }) : null,
       ].filter(Boolean)
     : [];
 
@@ -53,11 +55,10 @@ export function BayScanner({
           </span>
           <div className="flex flex-col gap-0.5">
             <p className="font-sans text-title-md text-ink">
-              Photograph your bay
+              {t("scan.headline")}
             </p>
             <p className="mx-auto max-w-[34ch] font-sans text-body-md text-ink-variant">
-              Aim at the bay number or the zone sign — PARKY fills in the
-              details for you.
+              {t("scan.helper")}
             </p>
           </div>
 
@@ -68,7 +69,7 @@ export function BayScanner({
               className="press inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-berry px-4 font-sans text-label-lg text-white shadow-card hover:opacity-95"
             >
               <Icon name="camera" className="h-[18px] w-[18px]" />
-              <span>Take photo</span>
+              <span>{t("scan.take")}</span>
             </button>
             <button
               type="button"
@@ -76,12 +77,12 @@ export function BayScanner({
               className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-surface px-4 font-sans text-label-lg text-ink shadow-card transition-colors duration-[120ms] hover:bg-pale"
             >
               <Icon name="upload" className="h-[18px] w-[18px]" />
-              <span>From gallery</span>
+              <span>{t("scan.gallery")}</span>
             </button>
           </div>
 
           <p className="font-sans text-label-sm text-ink-secondary">
-            You can still type the details below instead.
+            {t("scan.manualHint")}
           </p>
         </div>
       ) : (
@@ -91,7 +92,7 @@ export function BayScanner({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={preview}
-              alt="Your parking bay"
+              alt={t("scan.photoAlt")}
               className="h-full w-full object-cover"
             />
 
@@ -99,7 +100,7 @@ export function BayScanner({
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/55 text-white backdrop-blur-[1px]">
                 <ScanSpinner />
                 <span className="font-sans text-label-lg">
-                  Reading the sign…
+                  {t("scan.reading")}
                 </span>
               </div>
             ) : null}
@@ -107,14 +108,14 @@ export function BayScanner({
             {found ? (
               <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 font-sans text-label-sm text-success-strong shadow-card">
                 <Icon name="check-circle" className="h-3.5 w-3.5" />
-                Read from photo
+                {t("scan.fromPhoto")}
               </span>
             ) : null}
 
             <button
               type="button"
               onClick={onClear}
-              aria-label="Remove photo"
+              aria-label={t("scan.removePhoto")}
               className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface/95 text-error shadow-card"
             >
               <Icon name="close" className="h-4 w-4" />
@@ -124,7 +125,7 @@ export function BayScanner({
           <div className="flex flex-col gap-gutter-sm px-gutter-md py-gutter-md">
             {found ? (
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-body-md text-ink">
-                <span className="text-success-strong">Found</span>
+                <span className="text-success-strong">{t("scan.found")}</span>
                 {readParts.map((part) => (
                   <span
                     key={part}
@@ -138,20 +139,21 @@ export function BayScanner({
 
             {scanning ? (
               <p className="font-sans text-body-md text-ink-variant">
-                Hang tight — this takes a second.
+                {t("scan.readingHint")}
               </p>
             ) : null}
 
             {missed ? (
               <div className="flex flex-col gap-1">
                 <p className="font-sans text-body-md text-ink">
-                  {scan?.status === "failed"
-                    ? "We couldn't read this one — no harm done."
-                    : "No floor or bay number in this photo."}
+                  {t(
+                    scan?.status === "failed"
+                      ? "scan.failedTitle"
+                      : "scan.emptyTitle",
+                  )}
                 </p>
                 <p className="font-sans text-label-sm text-ink-variant">
-                  The photo is still saved with your spot, and you can type the
-                  details below.
+                  {t("scan.keepNote")}
                 </p>
               </div>
             ) : null}
@@ -163,7 +165,7 @@ export function BayScanner({
                 className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-pale px-3 font-sans text-label-lg text-berry transition-colors duration-[120ms] hover:bg-pale-high"
               >
                 <Icon name="camera" className="h-[18px] w-[18px]" />
-                <span>Retake</span>
+                <span>{t("scan.retake")}</span>
               </button>
 
               {canSaveToPhone ? (
@@ -173,7 +175,7 @@ export function BayScanner({
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-canvas px-3 font-sans text-label-lg text-ink transition-colors duration-[120ms] hover:bg-pale"
                 >
                   <Icon name="smartphone" className="h-[18px] w-[18px]" />
-                  <span>Save to phone</span>
+                  <span>{t("save.saveToPhone")}</span>
                 </button>
               ) : null}
 
@@ -184,7 +186,7 @@ export function BayScanner({
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line px-3 font-sans text-label-lg text-ink transition-colors duration-[120ms] hover:bg-pale"
                 >
                   <Icon name="sparkle" className="h-[18px] w-[18px]" />
-                  <span>Try again</span>
+                  <span>{t("scan.tryAgain")}</span>
                 </button>
               ) : null}
             </div>
