@@ -44,6 +44,7 @@ export type Profile = {
   avatar_url: string | null;
   home_city: string | null;
   notifications_enabled: boolean;
+  created_at?: string | null;
 };
 
 export type ActionResult<T = undefined> =

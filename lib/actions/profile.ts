@@ -49,6 +49,7 @@ export async function updateProfile(
   }
 
   revalidatePath("/account");
+  revalidatePath("/account/settings");
   revalidatePath("/home");
   return { ok: true };
 }

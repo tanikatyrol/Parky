@@ -54,7 +54,7 @@ The sandbox cannot reach Supabase (egress blocked), so verification is build + s
 
 ## Open items (not fixed — need a decision or a spec)
 
-1. **Five Profile rows are marked "Soon"** — Saved Locations, Favourites, Account Settings, Privacy & Security, Help & Support.
+1. **Four Profile rows are still marked "Soon"** — Saved Locations, Favourites, Privacy & Security, Help & Support. (Account Settings is now built at `/account/settings`.)
 2. **Nearby parking availability is curated demo data** (`lib/data/nearby.ts`), not a live feed; the map is the spec's stylised grid, not a tile service.
 3. **Google / Apple sign-in is not connected** — Supabase providers aren't configured; the buttons explain that instead of pretending.
 4. **`NEXT_PUBLIC_SITE_URL` must be set for production.** It drives `metadataBase` (share images) and the auth email redirect URLs; it currently defaults to `http://localhost:3000`.

@@ -270,7 +270,11 @@ export function ProfileView({
                 <NotificationToggle initial={notificationsEnabled} />
               </div>
 
-              <MenuRow icon="settings" label="Account Settings" soon />
+              <MenuRow
+                icon="settings"
+                label="Account Settings"
+                href="/account/settings"
+              />
               <MenuRow icon="shield" label="Privacy & Security" soon />
               <MenuRow icon="help" label="Help & Support" soon />
 
