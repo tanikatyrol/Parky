@@ -9,8 +9,7 @@ import {
   formatDistance,
   distanceMeters,
   NEARBY_FILTERS,
-  NEARBY_ORIGIN,
-  NEARBY_ORIGIN_LABEL,
+  NEARBY_MAP_VIEWPORT,
   PLACE_TYPE_LABEL,
   type LatLng,
   type NearbyFeed,
@@ -18,16 +17,16 @@ import {
   type NearbyLot,
 } from "@/lib/data/nearby";
 
-type RankedLot = NearbyLot & { distanceM: number };
+type RankedLot = NearbyLot & { distanceM: number | null };
 
 function metaLine(lot: RankedLot, variant: "short" | "long") {
   const features = lot.features.map((f) =>
     variant === "short" ? f.short : f.label,
   );
   const type = lot.placeType ? PLACE_TYPE_LABEL[lot.placeType] : null;
-  return [formatDistance(lot.distanceM) + " away", type, ...features]
-    .filter(Boolean)
-    .join(" • ");
+  const away =
+    lot.distanceM === null ? null : `${formatDistance(lot.distanceM)} away`;
+  return [away, type, ...features].filter(Boolean).join(" • ");
 }
 
 /** What it costs, in the operator's own words when we have them. */
@@ -172,29 +171,34 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
     );
   }, []);
 
-  // Distances are real: measured from the visitor when the browser allows it,
-  // otherwise from Mid Valley City.
   useEffect(() => {
     locate();
   }, [locate]);
 
-  const origin = position ?? NEARBY_ORIGIN;
-
-  const ranked = useMemo<RankedLot[]>(
-    () =>
-      feed.lots
-        .map((lot) => ({
-          ...lot,
-          distanceM: distanceMeters(origin, lot),
-        }))
-        .sort((a, b) => a.distanceM - b.distanceM),
-    [feed.lots, origin],
-  );
+  // Distances are measured from the visitor and nowhere else. Until the browser
+  // tells us where they are, nothing gets ranked — PARKY asks instead of
+  // quietly pretending they are in some other city.
+  const ranked = useMemo<RankedLot[]>(() => {
+    if (!position) {
+      return feed.lots
+        .map((lot) => ({ ...lot, distanceM: null }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return feed.lots
+      .map((lot) => ({ ...lot, distanceM: distanceMeters(position, lot) }))
+      .sort((a, b) => (a.distanceM ?? 0) - (b.distanceM ?? 0));
+  }, [feed.lots, position]);
 
   // Only call somewhere "nearby" if it is within a 20km drive; if the visitor
   // is out of the valley, fall back to the closest six so the screen still works.
-  const inRange = ranked.filter((lot) => lot.distanceM <= 20_000);
-  const pool = inRange.length > 0 ? inRange : ranked.slice(0, 6);
+  const inRange = ranked.filter(
+    (lot) => lot.distanceM !== null && lot.distanceM <= 20_000,
+  );
+  const pool = !position
+    ? ranked
+    : inRange.length > 0
+      ? inRange
+      : ranked.slice(0, 6);
 
   const needle = query.trim().toLowerCase();
   const visible = pool.filter((lot) => {
@@ -218,8 +222,9 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
   const selected = visible.find((lot) => lot.id === selectedId) ?? null;
   const closest = visible[0];
   const freeCount = pool.filter((lot) => lot.feeKind === "free").length;
-  const nothingClose = pool.length > 0 && pool[0].distanceM > 5000;
-  const originLabel = position ? "you" : NEARBY_ORIGIN_LABEL;
+  const nearestM = pool[0]?.distanceM ?? null;
+  const nothingClose = nearestM !== null && nearestM > 5000;
+  const awaitingLocation = !position && !locating && locationOff;
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -238,7 +243,9 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
               <span className="hidden lg:inline">Find Nearby Parking</span>
             </h1>
             <p className="font-sans text-body-md text-ink-variant lg:text-body-lg">
-              {`${pool.length} car parks around ${originLabel} · ${freeCount} free · ranked by distance`}
+              {position
+                ? `${pool.length} car parks around you · ${freeCount} free · ranked by distance`
+                : `${pool.length} car parks · ${freeCount} free · share your location for distances`}
             </p>
           </div>
         </div>
@@ -310,14 +317,14 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
           >
             <NearbyMap
               lots={visible}
-              origin={origin}
+              origin={position ?? NEARBY_MAP_VIEWPORT}
               located={Boolean(position)}
               selectedId={selected?.id ?? null}
               onSelect={setSelectedId}
               className="h-64 w-full sm:h-72 lg:h-[22rem]"
             />
             <div className="pointer-events-none absolute left-2 top-2 z-[500] rounded-full bg-surface/92 px-2.5 py-1 font-sans text-label-sm text-berry shadow-card backdrop-blur">
-              {position ? "You are here" : `Centred on ${NEARBY_ORIGIN_LABEL}`}
+              {position ? "You are here" : "All PARKY listings"}
             </div>
           </section>
 
@@ -328,20 +335,41 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
             </span>
           </div>
 
-          {nothingClose && visible.length > 0 ? (
+          {nothingClose && visible.length > 0 && nearestM !== null ? (
             <p className="rounded-lg bg-pale px-3 py-2 font-sans text-label-sm text-berry">
-              Closest listed car park is {formatDistance(pool[0].distanceM)}{" "}
-              away — PARKY covers malls and free public parking across the Klang
-              Valley, not every neighbourhood yet.
+              Closest listed car park is {formatDistance(nearestM)} away — PARKY
+              covers malls and free public parking across the Klang Valley, not
+              every neighbourhood yet.
             </p>
           ) : null}
 
-          {locationOff ? (
-            <p className="rounded-lg bg-pale px-3 py-2 font-sans text-label-sm text-berry">
-              Location is off, so distances are measured from{" "}
-              {NEARBY_ORIGIN_LABEL}. Turn on location to rank car parks around
-              you.
-            </p>
+          {awaitingLocation ? (
+            <div className="flex flex-col gap-gutter-sm rounded-xl border border-dashed border-pink-soft bg-canvas px-gutter-md py-gutter-md">
+              <div className="flex items-start gap-gutter-sm">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pale text-berry">
+                  <Icon name="pin" className="h-5 w-5" strokeWidth={2} />
+                </span>
+                <div>
+                  <p className="font-sans text-title-md text-ink">
+                    Where are you right now?
+                  </p>
+                  <p className="font-sans text-label-sm text-ink-variant">
+                    PARKY won&rsquo;t guess — allow location and every car park
+                    here is ranked by your real distance. Until then this is the
+                    whole catalogue, A to Z, and the search box still works.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={locate}
+                disabled={locating}
+                className="press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-berry px-4 font-sans text-label-lg text-white shadow-card hover:opacity-95 disabled:opacity-60"
+              >
+                <Icon name="locate" className="h-[18px] w-[18px]" />
+                <span>Use my location</span>
+              </button>
+            </div>
           ) : null}
 
           <section
@@ -361,11 +389,13 @@ export function NearbyParkingView({ feed }: { feed: NearbyFeed }) {
                 PARKY Tip
               </span>
               <p className="font-sans text-body-md text-ink">
-                {closest
-                  ? `${closest.name} is the closest — ${formatDistance(
-                      closest.distanceM,
-                    )} away${closest.capacity ? `, ${formatCapacity(closest.capacity)}` : ""}.`
-                  : "No car parks in range right now. Try another search or clear the filter."}
+                {!closest
+                  ? "No car parks in range right now. Try another search or clear the filter."
+                  : closest.distanceM === null
+                    ? `${closest.name} is listed here${closest.capacity ? ` with ${formatCapacity(closest.capacity)}` : ""}. Share your location and PARKY will tell you how far it is.`
+                    : `${closest.name} is the closest — ${formatDistance(
+                        closest.distanceM,
+                      )} away${closest.capacity ? `, ${formatCapacity(closest.capacity)}` : ""}.`}
               </p>
             </div>
           </section>

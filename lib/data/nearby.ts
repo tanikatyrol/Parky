@@ -46,8 +46,12 @@ export type NearbyFeed = {
 };
 
 /** Where the map centres and how far we look, until we know where you are. */
-export const NEARBY_ORIGIN: LatLng = { lat: 3.1176, lng: 101.6774 };
-export const NEARBY_ORIGIN_LABEL = "Mid Valley City";
+/**
+ * Only where the map's viewport starts before it frames the visible pins.
+ * It is never used as a stand-in for the visitor's position — ranking needs
+ * their real coordinates or nothing at all.
+ */
+export const NEARBY_MAP_VIEWPORT: LatLng = { lat: 3.1176, lng: 101.6774 };
 export const NEARBY_RADIUS_M = 1200;
 
 export const NEARBY_FILTERS: { key: NearbyFilter; label: string }[] = [

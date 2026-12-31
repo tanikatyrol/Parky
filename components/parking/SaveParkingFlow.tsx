@@ -83,6 +83,8 @@ export function SaveParkingFlow({
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     null,
   );
+  /** Where the picker map opens — the driver's own area once we know it. */
+  const [mapCenter, setMapCenter] = useState(MAP_CENTER);
   const [locating, setLocating] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
 
@@ -96,6 +98,36 @@ export function SaveParkingFlow({
     if (match) setCoords({ lat: match.lat, lng: match.lng });
     // Runs once on mount; later typing handles its own pin.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // If the driver has already allowed location, open the map where they are.
+  // We never prompt here and never drop a pin for them — it is their call.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const permission = await navigator.permissions?.query({
+          name: "geolocation",
+        });
+        if (permission?.state !== "granted") return;
+        navigator.geolocation.getCurrentPosition(
+          (result) => {
+            if (!alive) return;
+            setMapCenter({
+              lat: result.coords.latitude,
+              lng: result.coords.longitude,
+            });
+          },
+          () => {},
+          { enableHighAccuracy: false, timeout: 5000, maximumAge: 600_000 },
+        );
+      } catch {
+        // Older browsers without the Permissions API keep the default view.
+      }
+    })();
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const [photoName, setPhotoName] = useState<string | null>(null);
@@ -616,7 +648,7 @@ export function SaveParkingFlow({
             <div className="flex flex-col gap-gutter-xs">
               <PickerMap
                 value={coords}
-                center={MAP_CENTER}
+                center={mapCenter}
                 label={nearbyMatch?.lot.name ?? placeName}
                 onChange={(next) => {
                   setCoords(next);
