@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Avatar } from "@/components/layout/Avatar";
+import { AvatarUploader } from "@/components/profile/AvatarUploader";
 import { EditProfileDialog } from "@/components/profile/EditProfileDialog";
 import { NotificationToggle } from "@/components/profile/NotificationToggle";
 import { Icon, type IconName } from "@/components/icons/Icon";
@@ -143,12 +143,14 @@ export function ProfileView({
           {/* Mobile summary */}
           <section aria-label="User summary" className="lg:hidden">
             <article className="flex items-center gap-gutter-md rounded-xl bg-surface p-gutter-md shadow-ambient">
-              <Avatar
+              <AvatarUploader
                 src={avatarUrl}
                 name={fullName}
                 email={email}
                 className="h-16 w-16"
                 textClassName="text-lg"
+                idPrefix="profile-avatar-mobile"
+                compact
               />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <h2 className="truncate font-display text-headline-md text-ink">
@@ -171,12 +173,13 @@ export function ProfileView({
 
           {/* Desktop summary */}
           <article className="hidden flex-col items-center gap-gutter-md rounded-xl bg-surface p-gutter-lg text-center shadow-ambient lg:flex">
-            <Avatar
+            <AvatarUploader
               src={avatarUrl}
               name={fullName}
               email={email}
               className="h-24 w-24"
               textClassName="text-2xl"
+              idPrefix="profile-avatar-desktop"
             />
             <div>
               <h2 className="font-display text-headline-md text-ink">

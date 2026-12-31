@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Avatar } from "@/components/layout/Avatar";
 import { Icon } from "@/components/icons/Icon";
+import { AvatarUploader } from "@/components/profile/AvatarUploader";
 import { NotificationToggle } from "@/components/profile/NotificationToggle";
 import { ClearHistoryButton } from "@/components/settings/ClearHistoryButton";
 import {
@@ -114,12 +114,11 @@ export function AccountSettingsView({
             aria-label="Account summary"
             className="flex flex-col items-center gap-gutter-md rounded-xl bg-surface p-gutter-lg text-center shadow-ambient"
           >
-            <Avatar
+            <AvatarUploader
               src={avatarUrl}
               name={fullName}
               email={email}
-              className="h-20 w-20"
-              textClassName="text-xl"
+              idPrefix="settings-avatar"
             />
             <div className="min-w-0">
               <h2 className="truncate font-display text-headline-md text-ink">
