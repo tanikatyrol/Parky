@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Map as LeafletMap, LayerGroup } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { LatLng, NearbyLot } from "@/lib/data/nearby";
+import { TILE_LAYER } from "@/lib/map/tiles";
 
 type NearbyMapProps = {
   lots: NearbyLot[];
@@ -15,28 +16,29 @@ type NearbyMapProps = {
   className?: string;
 };
 
-const TILE_URL =
-  "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
+const INK = "#29252B";
+const PINK = "#F45B91";
+const BERRY = "#B0245D";
 
-function pinMarkup(lot: NearbyLot, active: boolean) {
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function tipMarkup(lot: NearbyLot) {
   const meta = lot.capacity
     ? `${lot.capacity.toLocaleString("en-MY")} bays`
     : "";
-  return `
-    <div class="parky-pin${active ? " parky-pin--active" : ""}">
-      <span class="parky-pin__dot" aria-hidden="true"></span>
-      <span class="parky-pin__text">${lot.name}</span>
-      ${meta ? `<span class="parky-pin__meta">${meta}</span>` : ""}
-    </div>
-  `;
+  return `<span class="parky-tip__text">${escapeHtml(lot.name)}</span>${
+    meta ? `<span class="parky-tip__meta">${meta}</span>` : ""
+  }`;
 }
 
 /**
- * Real street map for the nearby screen: CARTO/OpenStreetMap tiles, one
- * branded pin per car park and a dot for the visitor. Leaflet is loaded in an
- * effect because it reaches for `window` at import time.
+ * Real street map for the nearby screen. Pins are SVG circles with a permanent
+ * label tooltip, so nothing depends on icon images loading.
  */
 export function NearbyMap({
   lots,
@@ -50,12 +52,7 @@ export function NearbyMap({
   const mapRef = useRef<LeafletMap | null>(null);
   const pinsRef = useRef<LayerGroup | null>(null);
   const lRef = useRef<typeof import("leaflet") | null>(null);
-  const markersRef = useRef(
-    new Map<
-      string,
-      { marker: import("leaflet").Marker; el: HTMLElement | null }
-    >(),
-  );
+  const markersRef = useRef(new Map<string, import("leaflet").CircleMarker>());
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
   // Leaflet is created asynchronously, so effects that add layers wait for it.
@@ -82,11 +79,9 @@ export function NearbyMap({
       });
       L.control.zoom({ position: "topright" }).addTo(map);
 
-      L.tileLayer(TILE_URL, {
-        subdomains: "abcd",
-        maxZoom: 20,
-        detectRetina: true,
-        attribution: ATTRIBUTION,
+      L.tileLayer(TILE_LAYER.url, {
+        maxZoom: TILE_LAYER.maxZoom,
+        attribution: TILE_LAYER.attribution,
       }).addTo(map);
 
       pinsRef.current = L.layerGroup().addTo(map);
@@ -112,7 +107,7 @@ export function NearbyMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync pins with the visible lots.
+  // Sync pins with the visible lots (and with the selected one).
   useEffect(() => {
     const map = mapRef.current;
     const L = lRef.current;
@@ -124,27 +119,59 @@ export function NearbyMap({
 
     lots.forEach((lot) => {
       const active = lot.id === selectedId;
-      const icon = L.divIcon({
-        className: "parky-pin-wrap",
-        html: pinMarkup(lot, active),
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
+      const point: [number, number] = [lot.lat, lot.lng];
+
+      // Generous invisible-ish halo doubles as a comfortable touch target.
+      const halo = L.circleMarker(point, {
+        radius: active ? 22 : 17,
+        stroke: false,
+        fillColor: active ? BERRY : PINK,
+        fillOpacity: active ? 0.2 : 0.14,
       });
-      const marker = L.marker([lot.lat, lot.lng], {
-        icon,
-        title: lot.name,
-        alt: lot.name,
-        keyboard: true,
+      const dot = L.circleMarker(point, {
+        radius: active ? 9.5 : 7.5,
+        color: "#FFFFFF",
+        weight: 2.5,
+        fillColor: active ? BERRY : PINK,
+        fillOpacity: 1,
       });
-      marker.on("click", () => selectRef.current(lot.id));
-      marker.addTo(pins);
-      const el = marker.getElement()?.querySelector(".parky-pin");
-      markersRef.current.set(lot.id, {
-        marker,
-        el: (el as HTMLElement) ?? null,
+
+      dot.bindTooltip(tipMarkup(lot), {
+        permanent: true,
+        direction: "top",
+        offset: [0, active ? -12 : -10],
+        opacity: 1,
+        className: `parky-tip${active ? " parky-tip--on" : ""}`,
       });
+
+      const select = () => selectRef.current(lot.id);
+      halo.on("click", select);
+      dot.on("click", select);
+
+      halo.addTo(pins);
+      dot.addTo(pins);
+      markersRef.current.set(lot.id, dot);
     });
-  }, [lots, ready]);
+
+    // The visitor's own position, in ink so it never reads as a car park.
+    if (located) {
+      const you = L.circleMarker([origin.lat, origin.lng], {
+        radius: 6.5,
+        color: "#FFFFFF",
+        weight: 2.5,
+        fillColor: INK,
+        fillOpacity: 1,
+      });
+      you.bindTooltip("You are here", {
+        permanent: true,
+        direction: "bottom",
+        offset: [0, 8],
+        opacity: 1,
+        className: "parky-tip parky-tip--you",
+      });
+      you.addTo(pins);
+    }
+  }, [lots, selectedId, located, origin.lat, origin.lng, ready]);
 
   // Keep the map framed around everything that is showing.
   useEffect(() => {
@@ -166,16 +193,13 @@ export function NearbyMap({
     });
   }, [lots, located, origin.lat, origin.lng, ready]);
 
-  // Flag the selected pin and bring it into view.
+  // Bring the selected pin into view.
   useEffect(() => {
-    markersRef.current.forEach(({ el }, id) => {
-      el?.classList.toggle("parky-pin--active", id === selectedId);
-    });
     if (!selectedId) return;
-    const entry = markersRef.current.get(selectedId);
+    const dot = markersRef.current.get(selectedId);
     const map = mapRef.current;
-    if (!entry || !map) return;
-    map.panInside(entry.marker.getLatLng(), { padding: [80, 80] });
+    if (!dot || !map) return;
+    map.panInside(dot.getLatLng(), { padding: [80, 80] });
   }, [selectedId, ready]);
 
   return (

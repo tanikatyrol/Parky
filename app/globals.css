@@ -112,76 +112,51 @@ body {
   border-color: #f2d6e0;
 }
 
-/* Zero-size divIcon wrapper, so each pin can hang off its geographic point. */
-.parky-pin-wrap,
-.leaflet-div-icon.parky-pin-wrap {
-  width: 0;
-  height: 0;
-  margin: 0;
-  padding: 0;
+/* Pin labels: Leaflet tooltips dressed as PARKY pills. A tooltip is positioned
+   by Leaflet itself, so a label can never drift off its dot. */
+.leaflet-tooltip.parky-tip {
+  padding: 5px 11px;
   border: 0;
-  background: transparent;
-}
-
-.parky-pin {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 190px;
-  padding: 6px 10px;
-  border: 1.5px solid #f2d6e0;
   border-radius: 999px;
   background: #fff;
   color: #b0245d;
+  font-family: inherit;
   font-size: 11px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
-  box-shadow: 0 8px 20px rgb(41 37 43 / 0.18);
-  transform: translate(-50%, -100%);
-  transition:
-    background-color 140ms ease-out,
-    color 140ms ease-out,
-    transform 140ms ease-out;
-  cursor: pointer;
+  box-shadow: 0 6px 18px rgb(41 37 43 / 0.22);
 }
 
-.parky-pin:hover {
-  transform: translate(-50%, calc(-100% - 2px));
+.leaflet-tooltip.parky-tip::before {
+  display: none;
 }
 
-.parky-pin__dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 999px;
-  background: #f45b91;
-}
-
-.parky-pin__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.parky-pin__meta {
-  flex: none;
-  font-size: 10px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.7;
-}
-
-.parky-pin--active {
-  border-color: #b0245d;
+.leaflet-tooltip.parky-tip--on {
   background: #b0245d;
   color: #fff;
 }
 
-.parky-pin--active .parky-pin__dot {
-  background: #fff;
+.leaflet-tooltip.parky-tip--you {
+  background: #29252b;
+  color: #fff;
+}
+
+.parky-tip__meta {
+  margin-left: 6px;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+/* Invisible drag target so the pin is easy to grab on a phone. */
+.parky-drag-handle {
+  background: transparent;
+  border: 0;
+  cursor: grab;
+}
+
+.parky-drag-handle:active {
+  cursor: grabbing;
 }
 
 /* Onboarding step swaps: a short fade-and-rise so copy and speech change in

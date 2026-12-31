@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Map as LeafletMap, Marker } from "leaflet";
+import type {
+  Map as LeafletMap,
+  Marker,
+  CircleMarker,
+  LatLng as LeafletLatLng,
+} from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { LatLng } from "@/lib/data/nearby";
+import { TILE_LAYER } from "@/lib/map/tiles";
 
 type PickerMapProps = {
   /** Where the pin is, or null when nothing has been dropped yet. */
@@ -15,25 +21,17 @@ type PickerMapProps = {
   className?: string;
 };
 
-const TILE_URL =
-  "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
-
-function pinMarkup(label: string) {
-  const text = label.trim() || "Dropped pin";
-  return `
-    <div class="parky-pin parky-pin--active">
-      <span class="parky-pin__dot" aria-hidden="true"></span>
-      <span class="parky-pin__text">${text}</span>
-    </div>
-  `;
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 /**
- * Single-pin map for the Save Parking flow: drag the pin, tap anywhere, or let
- * "Use Current Location" place it. Leaflet is imported in an effect because it
- * touches `window` on load.
+ * Single-pin map for the Save Parking flow: tap anywhere, drag the pin, or let
+ * "Use Current Location" place it. The pin is an SVG circle with a label
+ * tooltip, so it needs no icon images and always sits exactly on the point.
  */
 export function PickerMap({
   value,
@@ -44,7 +42,8 @@ export function PickerMap({
 }: PickerMapProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
-  const markerRef = useRef<Marker | null>(null);
+  const dotRef = useRef<CircleMarker | null>(null);
+  const handleRef = useRef<Marker | null>(null);
   const lRef = useRef<typeof import("leaflet") | null>(null);
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
@@ -68,11 +67,9 @@ export function PickerMap({
         scrollWheelZoom: false,
       });
       L.control.zoom({ position: "topright" }).addTo(map);
-      L.tileLayer(TILE_URL, {
-        subdomains: "abcd",
-        maxZoom: 20,
-        detectRetina: true,
-        attribution: ATTRIBUTION,
+      L.tileLayer(TILE_LAYER.url, {
+        maxZoom: TILE_LAYER.maxZoom,
+        attribution: TILE_LAYER.attribution,
       }).addTo(map);
 
       // Tapping the map drops the pin there.
@@ -91,7 +88,8 @@ export function PickerMap({
       disposed = true;
       mapRef.current?.remove();
       mapRef.current = null;
-      markerRef.current = null;
+      dotRef.current = null;
+      handleRef.current = null;
       setReady(false);
     };
     // Build once: the pin syncs below, and `center` only seeds the view.
@@ -105,40 +103,79 @@ export function PickerMap({
     if (!map || !L || !ready) return;
 
     if (!value) {
-      markerRef.current?.remove();
-      markerRef.current = null;
+      dotRef.current?.remove();
+      handleRef.current?.remove();
+      dotRef.current = null;
+      handleRef.current = null;
       return;
     }
 
-    if (!markerRef.current) {
-      const icon = L.divIcon({
-        className: "parky-pin-wrap",
-        html: pinMarkup(label),
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
+    if (!dotRef.current) {
+      const point: [number, number] = [value.lat, value.lng];
+
+      const dot = L.circleMarker(point, {
+        radius: 11,
+        color: "#FFFFFF",
+        weight: 3,
+        fillColor: "#B0245D",
+        fillOpacity: 1,
       });
-      const marker = L.marker([value.lat, value.lng], {
-        icon,
+      dot.bindTooltip(
+        `<span class="parky-tip__text">${escapeHtml(
+          label.trim() || "Dropped pin",
+        )}</span>`,
+        {
+          permanent: true,
+          direction: "top",
+          offset: [0, -13],
+          opacity: 1,
+          className: "parky-tip parky-tip--on parky-tip--pin",
+        },
+      );
+      dot.addTo(map);
+
+      // An invisible, comfortably sized handle so the pin can be dragged on a
+      // phone without hunting for an 8px target.
+      const handle = L.marker(point, {
         draggable: true,
-        keyboard: true,
-        title: "Parked here",
+        keyboard: false,
+        zIndexOffset: 600,
+        title: "Drag to move the pin",
+        icon: L.divIcon({
+          className: "parky-drag-handle",
+          html: "",
+          iconSize: [40, 40],
+          iconAnchor: [20, 20],
+        }),
       });
-      marker.on("dragend", () => {
-        const point = marker.getLatLng();
-        changeRef.current({ lat: point.lat, lng: point.lng });
+      handle.on("drag", () => {
+        const next = handle.getLatLng();
+        dot.setLatLng(next);
       });
-      marker.addTo(map);
-      markerRef.current = marker;
-      map.flyTo([value.lat, value.lng], Math.max(map.getZoom(), 16), {
-        duration: 0.6,
+      handle.on("dragend", () => {
+        const next = handle.getLatLng();
+        changeRef.current({ lat: next.lat, lng: next.lng });
       });
+      handle.addTo(map);
+
+      dotRef.current = dot;
+      handleRef.current = handle;
+
+      map.flyTo(point, Math.max(map.getZoom(), 16), { duration: 0.6 });
       return;
     }
 
-    markerRef.current.setLatLng([value.lat, value.lng]);
+    const target: LeafletLatLng = L.latLng(value.lat, value.lng);
+    dotRef.current.setLatLng(target);
+    handleRef.current?.setLatLng(target);
+    dotRef.current.setTooltipContent(
+      `<span class="parky-tip__text">${escapeHtml(
+        label.trim() || "Dropped pin",
+      )}</span>`,
+    );
+
     // Bring the pin into view when it moves somewhere else entirely
-    // (geolocation, or a facility picked from the list).
-    const target = L.latLng(value.lat, value.lng);
+    // (geolocation, or a facility picked from the near list).
     if (!map.getBounds().pad(-0.15).contains(target)) {
       map.panTo(target, { animate: true, duration: 0.5 });
     }

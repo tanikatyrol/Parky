@@ -9,9 +9,9 @@ import { saveParkingSpot, type ParkingFormState } from "@/lib/actions/parking";
 import {
   distanceMeters,
   formatDistance,
-  NEARBY_ORIGIN,
   type NearbyLot,
 } from "@/lib/data/nearby";
+import { MAP_CENTER } from "@/lib/map/tiles";
 import type { Vehicle } from "@/lib/types";
 
 const STEPS = [
@@ -488,7 +488,7 @@ export function SaveParkingFlow({
             <div className="flex flex-col gap-gutter-xs">
               <PickerMap
                 value={coords}
-                center={NEARBY_ORIGIN}
+                center={MAP_CENTER}
                 label={nearbyMatch?.lot.name ?? placeName}
                 onChange={(next) => {
                   setCoords(next);
